@@ -96,12 +96,8 @@ class KeyboardContainerView: UIView {
         smartKeysScrollView = nil
 
         // Account for safe area insets - add top padding to avoid system chrome
-        let topInset: CGFloat
-        if #available(iOS 11.0, *) {
-            topInset = safeAreaInsets.top > 0 ? 0 : 10  // Only add padding if no safe area
-        } else {
-            topInset = 10
-        }
+        // Only add padding if no safe area (e.g., no notch/island)
+        let topInset: CGFloat = safeAreaInsets.top > 0 ? 0 : 10
 
         // Adjust bounds to account for top inset
         var adjustedBounds = bounds

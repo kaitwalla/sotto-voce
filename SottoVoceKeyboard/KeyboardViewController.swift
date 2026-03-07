@@ -42,7 +42,6 @@ class KeyboardViewController: UIInputViewController {
 
     @objc private func handleReduceTransparencyChange() {
         // Rebuild keyboard with updated transparency settings
-        keyboardContainer?.removeFromSuperview()
         view.subviews.forEach { $0.removeFromSuperview() }
         setupKeyboard()
     }

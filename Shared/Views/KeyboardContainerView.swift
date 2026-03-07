@@ -167,6 +167,13 @@ class KeyboardContainerView: UIView {
                 self?.handleKeyTap(output: output, keyType: keyInfo.keyType, label: keyInfo.label)
             }
 
+            // Set up double-tap handler for Escape key
+            if keyInfo.label == "⎋" {
+                button.onDoubleTap = { [weak self] _ in
+                    self?.dismissKeyboard()
+                }
+            }
+
             // Track modifier keys
             if keyInfo.isModifier {
                 modifierKeys[keyInfo.label] = button
@@ -202,6 +209,13 @@ class KeyboardContainerView: UIView {
         // Set up tap handler
         button.onTap = { [weak self] output in
             self?.handleKeyTap(output: output, keyType: keyInfo.keyType, label: keyInfo.label)
+        }
+
+        // Set up double-tap handler for Escape key
+        if keyInfo.label == "⎋" {
+            button.onDoubleTap = { [weak self] _ in
+                self?.dismissKeyboard()
+            }
         }
 
         // Track modifier keys
@@ -333,6 +347,12 @@ class KeyboardContainerView: UIView {
             // Trigger keyboard switcher
             keyboardViewController?.advanceToNextInputMode()
         }
+    }
+
+    // MARK: - Keyboard Dismissal
+
+    private func dismissKeyboard() {
+        keyboardViewController?.dismissKeyboard()
     }
 
 }

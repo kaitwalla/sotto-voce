@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -15,6 +15,14 @@
 		5C4245269B5CF973C97BD67F /* ProfileManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D2E4CC6931BD9F56E5A5BFA /* ProfileManager.swift */; };
 		5D234BC9935A7033408C5FE9 /* KeyButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6EF48F1A5416E2A49DF1F8F /* KeyButton.swift */; };
 		8FE34A3E82386F84A62387AE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57E04E459268899235F639D1 /* SettingsView.swift */; };
+		A362EBEE2F5CC866006CB86B /* AudioSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EBEC2F5CC866006CB86B /* AudioSessionManager.swift */; };
+		A362EBEF2F5CC866006CB86B /* TranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EBED2F5CC866006CB86B /* TranscriptionEngine.swift */; };
+		A362EBF02F5CC866006CB86B /* AudioSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EBEC2F5CC866006CB86B /* AudioSessionManager.swift */; };
+		A362EBF12F5CC866006CB86B /* TranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EBED2F5CC866006CB86B /* TranscriptionEngine.swift */; };
+		A362EC132F5CCCC9006CB86B /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = A362EC122F5CCCC9006CB86B /* FluidAudio */; };
+		A362EC152F5CCCC9006CB86B /* FluidAudioEspeak in Frameworks */ = {isa = PBXBuildFile; productRef = A362EC142F5CCCC9006CB86B /* FluidAudioEspeak */; };
+		A362EC182F5CCD4B006CB86B /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = A362EC172F5CCD4B006CB86B /* FluidAudio */; };
+		A362EC1A2F5CCD4B006CB86B /* FluidAudioEspeak in Frameworks */ = {isa = PBXBuildFile; productRef = A362EC192F5CCD4B006CB86B /* FluidAudioEspeak */; };
 		AA0000010000000000000001 /* SottoVoceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000001 /* SottoVoceApp.swift */; };
 		AA0000030000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000040000000000000001 /* ContentView.swift */; };
 		AA0000050000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000060000000000000001 /* Assets.xcassets */; };
@@ -32,6 +40,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		A362EBFA2F5CC8AC006CB86B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000150000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000320000000000000001;
+			remoteInfo = SottoVoce;
+		};
 		AA0000140000000000000001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = AA0000150000000000000001 /* Project object */;
@@ -63,6 +78,9 @@
 		77AC4E499E67F478D8FA94C9 /* TranscriptionProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TranscriptionProfile.swift; path = Shared/Models/TranscriptionProfile.swift; sourceTree = SOURCE_ROOT; };
 		8645439CB9072060D1841C8B /* KeyboardContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeyboardContainerView.swift; path = Shared/Views/KeyboardContainerView.swift; sourceTree = SOURCE_ROOT; };
 		A1A84421962FD1ED180DFF8B /* TextReplacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TextReplacement.swift; path = Shared/Models/TextReplacement.swift; sourceTree = SOURCE_ROOT; };
+		A362EBEC2F5CC866006CB86B /* AudioSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioSessionManager.swift; path = Shared/Audio/AudioSessionManager.swift; sourceTree = "<group>"; };
+		A362EBED2F5CC866006CB86B /* TranscriptionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TranscriptionEngine.swift; path = Shared/Audio/TranscriptionEngine.swift; sourceTree = "<group>"; };
+		A362EBF62F5CC8AC006CB86B /* SottoVoceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SottoVoceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000020000000000000001 /* SottoVoceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SottoVoceApp.swift; sourceTree = "<group>"; };
 		AA0000040000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		AA0000060000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -76,11 +94,24 @@
 		F6EF48F1A5416E2A49DF1F8F /* KeyButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeyButton.swift; path = Shared/Views/KeyButton.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A362EBF72F5CC8AC006CB86B /* SottoVoceTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = SottoVoceTests; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
 /* Begin PBXFrameworksBuildPhase section */
+		A362EBF32F5CC8AC006CB86B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		AA0000220000000000000001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A362EC132F5CCCC9006CB86B /* FluidAudio in Frameworks */,
+				A362EC152F5CCCC9006CB86B /* FluidAudioEspeak in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -88,19 +119,31 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A362EC182F5CCD4B006CB86B /* FluidAudio in Frameworks */,
+				A362EC1A2F5CCD4B006CB86B /* FluidAudioEspeak in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		A362EC162F5CCD4B006CB86B /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		AA0000240000000000000001 = {
 			isa = PBXGroup;
 			children = (
-				A362EBE92F5CB20C006CB86B,
+				A362EBEC2F5CC866006CB86B /* AudioSessionManager.swift */,
+				A362EBED2F5CC866006CB86B /* TranscriptionEngine.swift */,
 				AA0000250000000000000001 /* SottoVoce */,
 				AA0000260000000000000001 /* SottoVoceKeyboard */,
 				AA0000270000000000000001 /* Shared */,
+				A362EBF72F5CC8AC006CB86B /* SottoVoceTests */,
+				A362EC162F5CCD4B006CB86B /* Frameworks */,
 				AA0000280000000000000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -147,6 +190,7 @@
 			children = (
 				AA0000180000000000000001 /* SottoVoce.app */,
 				AA0000100000000000000001 /* SottoVoceKeyboard.appex */,
+				A362EBF62F5CC8AC006CB86B /* SottoVoceTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -154,6 +198,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		A362EBF52F5CC8AC006CB86B /* SottoVoceTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A362EBFC2F5CC8AC006CB86B /* Build configuration list for PBXNativeTarget "SottoVoceTests" */;
+			buildPhases = (
+				A362EBF22F5CC8AC006CB86B /* Sources */,
+				A362EBF32F5CC8AC006CB86B /* Frameworks */,
+				A362EBF42F5CC8AC006CB86B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A362EBFB2F5CC8AC006CB86B /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A362EBF72F5CC8AC006CB86B /* SottoVoceTests */,
+			);
+			name = SottoVoceTests;
+			packageProductDependencies = (
+			);
+			productName = SottoVoceTests;
+			productReference = A362EBF62F5CC8AC006CB86B /* SottoVoceTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		AA0000160000000000000001 /* SottoVoceKeyboard */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = AA0000290000000000000001 /* Build configuration list for PBXNativeTarget "SottoVoceKeyboard" */;
@@ -197,9 +264,13 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1500;
+				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 1500;
 				TargetAttributes = {
+					A362EBF52F5CC8AC006CB86B = {
+						CreatedOnToolsVersion = 26.3;
+						TestTargetID = AA0000320000000000000001;
+					};
 					AA0000160000000000000001 = {
 						CreatedOnToolsVersion = 15.0;
 					};
@@ -217,17 +288,28 @@
 				Base,
 			);
 			mainGroup = AA0000240000000000000001;
+			packageReferences = (
+				A362EC112F5CCCC9006CB86B /* XCRemoteSwiftPackageReference "FluidAudio" */,
+			);
 			productRefGroup = AA0000280000000000000001 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				AA0000320000000000000001 /* SottoVoce */,
 				AA0000160000000000000001 /* SottoVoceKeyboard */,
+				A362EBF52F5CC8AC006CB86B /* SottoVoceTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		A362EBF42F5CC8AC006CB86B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		AA0000310000000000000001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -246,16 +328,24 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		A362EBF22F5CC8AC006CB86B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		AA0000300000000000000001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				AA0000070000000000000001 /* KeyboardViewController.swift in Sources */,
-				A362EBEA2F5CB20C006CB86B,
 				AA0000130000000000000001 /* SharedConstants.swift in Sources */,
 				0D01470CAC230F99BBD93148 /* KeyboardLayoutEngine.swift in Sources */,
 				FFB34253B2237E3DFE4A0131 /* KeyboardContainerView.swift in Sources */,
 				5D234BC9935A7033408C5FE9 /* KeyButton.swift in Sources */,
+				A362EBEE2F5CC866006CB86B /* AudioSessionManager.swift in Sources */,
+				A362EBEF2F5CC866006CB86B /* TranscriptionEngine.swift in Sources */,
 				5C4245269B5CF973C97BD67F /* ProfileManager.swift in Sources */,
 				FF98414EA2F9D34035DFA585 /* KeyboardLayout.swift in Sources */,
 				0325473DA089A5259E52AC93 /* TextReplacement.swift in Sources */,
@@ -269,8 +359,9 @@
 			files = (
 				AA0000010000000000000001 /* SottoVoceApp.swift in Sources */,
 				AA0000030000000000000001 /* ContentView.swift in Sources */,
-				A362EBEB2F5CB20C006CB86B,
 				AA0000110000000000000001 /* SharedConstants.swift in Sources */,
+				A362EBF02F5CC866006CB86B /* AudioSessionManager.swift in Sources */,
+				A362EBF12F5CC866006CB86B /* TranscriptionEngine.swift in Sources */,
 				0B1F44169390BA552A03A758 /* KeyboardLayoutEngine.swift in Sources */,
 				AC814E9288A3308751A6CA17 /* KeyboardContainerView.swift in Sources */,
 				D668440CA05DF031C4A3955A /* KeyButton.swift in Sources */,
@@ -285,6 +376,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		A362EBFB2F5CC8AC006CB86B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000320000000000000001 /* SottoVoce */;
+			targetProxy = A362EBFA2F5CC8AC006CB86B /* PBXContainerItemProxy */;
+		};
 		AA0000360000000000000001 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = AA0000160000000000000001 /* SottoVoceKeyboard */;
@@ -293,6 +389,50 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		A362EBFD2F5CC8AC006CB86B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = PNKZN48WK4;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.kait.SottoVoceTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SottoVoce.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SottoVoce";
+			};
+			name = Debug;
+		};
+		A362EBFE2F5CC8AC006CB86B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = PNKZN48WK4;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.kait.SottoVoceTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SottoVoce.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SottoVoce";
+			};
+			name = Release;
+		};
 		AA0000380000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -529,6 +669,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		A362EBFC2F5CC8AC006CB86B /* Build configuration list for PBXNativeTarget "SottoVoceTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A362EBFD2F5CC8AC006CB86B /* Debug */,
+				A362EBFE2F5CC8AC006CB86B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		AA0000290000000000000001 /* Build configuration list for PBXNativeTarget "SottoVoceKeyboard" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -557,6 +706,40 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A362EC112F5CCCC9006CB86B /* XCRemoteSwiftPackageReference "FluidAudio" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/FluidInference/FluidAudio.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.12.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A362EC122F5CCCC9006CB86B /* FluidAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A362EC112F5CCCC9006CB86B /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudio;
+		};
+		A362EC142F5CCCC9006CB86B /* FluidAudioEspeak */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A362EC112F5CCCC9006CB86B /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudioEspeak;
+		};
+		A362EC172F5CCD4B006CB86B /* FluidAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A362EC112F5CCCC9006CB86B /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudio;
+		};
+		A362EC192F5CCD4B006CB86B /* FluidAudioEspeak */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A362EC112F5CCCC9006CB86B /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudioEspeak;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = AA0000150000000000000001 /* Project object */;
 }

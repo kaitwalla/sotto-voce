@@ -50,7 +50,7 @@
             parallelizable = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "A362EB8E2F5A7EA4006CB86B"
+               BlueprintIdentifier = "A362EBF52F5CC8AC006CB86B"
                BuildableName = "SottoVoceTests.xctest"
                BlueprintName = "SottoVoceTests"
                ReferencedContainer = "container:SottoVoce.xcodeproj">

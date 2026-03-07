@@ -91,3 +91,22 @@ class KeyboardViewController: UIInputViewController {
         // The app has changed the document's contents
     }
 }
+
+// MARK: - Keyboard Dismissal
+
+extension UIInputViewController {
+    func dismissKeyboard() {
+        // In iOS, custom keyboards can't directly dismiss themselves
+        // The closest we can do is request the input view to resign first responder
+        // This signals to the app that the keyboard wants to be dismissed
+        // Note: This may not work in all contexts, as the host app controls dismissal
+
+        // Attempt to dismiss by requesting the text view to resign
+        if let textInput = self.textDocumentProxy as? UIResponder {
+            _ = textInput.resignFirstResponder()
+        }
+
+        // Alternative: We could also just do nothing - many keyboards don't implement dismiss
+        // The user can always tap the keyboard switcher button or tap outside the field
+    }
+}

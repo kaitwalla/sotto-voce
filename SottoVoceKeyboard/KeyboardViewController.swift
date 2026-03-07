@@ -12,6 +12,12 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+
+        // Extend into safe area to cover top chrome
+        if #available(iOS 11.0, *) {
+            view.insetsLayoutMarginsFromSafeArea = false
+        }
+
         setupKeyboard()
         updateHeight()
 
@@ -20,6 +26,25 @@ class KeyboardViewController: UIInputViewController {
             inputAssistantItem.leadingBarButtonGroups = []
             inputAssistantItem.trailingBarButtonGroups = []
         }
+
+        // Listen for accessibility changes to update blur effect
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleReduceTransparencyChange),
+            name: UIAccessibility.reduceTransparencyStatusDidChangeNotification,
+            object: nil
+        )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func handleReduceTransparencyChange() {
+        // Rebuild keyboard with updated transparency settings
+        keyboardContainer?.removeFromSuperview()
+        view.subviews.forEach { $0.removeFromSuperview() }
+        setupKeyboard()
     }
 
     private func updateHeight() {
@@ -29,9 +54,10 @@ class KeyboardViewController: UIInputViewController {
         let keyHeight: CGFloat = traitCollection.horizontalSizeClass == .regular ? 55 : 42
         let rowSpacing: CGFloat = 8
         let verticalMargin: CGFloat = 4
+        let topInset: CGFloat = 10  // Extra space at top to cover system chrome
 
         // Use 5 rows for letters layout (includes smart keys)
-        let totalHeight = (keyHeight * 5) + (rowSpacing * 4) + (verticalMargin * 2)
+        let totalHeight = topInset + (keyHeight * 5) + (rowSpacing * 4) + (verticalMargin * 2)
 
         // Remove old constraint if exists
         if let oldConstraint = heightConstraint {
@@ -61,7 +87,48 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func setupKeyboard() {
-        view.backgroundColor = .systemGray6
+        // Check if user has reduced transparency enabled
+        let reduceTransparency = UIAccessibility.isReduceTransparencyEnabled
+
+        // Add blur effect to match iOS keyboard (Liquid Glass design in iOS 26+)
+        let blurEffect: UIBlurEffect
+        if #available(iOS 26.0, *) {
+            if reduceTransparency {
+                // Use thicker material when Reduce Liquid Glass is enabled
+                blurEffect = UIBlurEffect(style: .systemThickMaterial)
+            } else {
+                // Use Liquid Glass material for iOS 26+
+                blurEffect = UIBlurEffect(style: .systemUltraThinMaterial)
+            }
+        } else if #available(iOS 13.0, *) {
+            blurEffect = UIBlurEffect(style: reduceTransparency ? .systemMaterial : .systemChromeMaterial)
+        } else {
+            blurEffect = UIBlurEffect(style: .extraLight)
+        }
+
+        let blurView = UIVisualEffectView(effect: blurEffect)
+        blurView.translatesAutoresizingMaskIntoConstraints = false
+
+        // Apply Liquid Glass opacity (20-40% for light, 10-30% for dark)
+        // Or higher opacity if Reduce Liquid Glass Effects is enabled
+        if #available(iOS 26.0, *) {
+            if reduceTransparency {
+                // Higher opacity (more opaque) when accessibility setting is on
+                blurView.alpha = traitCollection.userInterfaceStyle == .dark ? 0.85 : 0.90
+            } else {
+                // Standard Liquid Glass opacity
+                blurView.alpha = traitCollection.userInterfaceStyle == .dark ? 0.20 : 0.30
+            }
+        }
+
+        view.insertSubview(blurView, at: 0)
+
+        NSLayoutConstraint.activate([
+            blurView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            blurView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            blurView.topAnchor.constraint(equalTo: view.topAnchor),
+            blurView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
 
         // Create keyboard container with default layout
         keyboardContainer = KeyboardContainerView(layout: .default)
@@ -71,6 +138,7 @@ class KeyboardViewController: UIInputViewController {
 
         view.addSubview(keyboardContainer)
 
+        // Pin to view edges (not safe area) to extend under system chrome
         NSLayoutConstraint.activate([
             keyboardContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             keyboardContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),

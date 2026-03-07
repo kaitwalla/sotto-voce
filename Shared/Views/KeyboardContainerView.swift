@@ -45,9 +45,8 @@ class KeyboardContainerView: UIView {
         self.keyboardLayout = layout
         super.init(frame: .zero)
 
-        // Set background to match iOS keyboard style
-        // Note: Must not be .clear for proper hit-testing
-        backgroundColor = .systemGray6
+        // Set background to clear so blur effect shows through
+        backgroundColor = .clear
 
         // Enable user interaction for the container
         isUserInteractionEnabled = true
@@ -96,6 +95,19 @@ class KeyboardContainerView: UIView {
         smartKeysScrollView?.removeFromSuperview()
         smartKeysScrollView = nil
 
+        // Account for safe area insets - add top padding to avoid system chrome
+        let topInset: CGFloat
+        if #available(iOS 11.0, *) {
+            topInset = safeAreaInsets.top > 0 ? 0 : 10  // Only add padding if no safe area
+        } else {
+            topInset = 10
+        }
+
+        // Adjust bounds to account for top inset
+        var adjustedBounds = bounds
+        adjustedBounds.origin.y += topInset
+        adjustedBounds.size.height -= topInset
+
         // Generate layout based on current mode
         let traitCollection = self.traitCollection
         let layout: KeyboardLayoutInfo
@@ -103,21 +115,21 @@ class KeyboardContainerView: UIView {
         switch currentLayoutMode {
         case .letters:
             layout = layoutEngine.generateLayout(
-                containerSize: bounds.size,
+                containerSize: adjustedBounds.size,
                 traitCollection: traitCollection,
                 isFloating: isFloating,
                 dictationEnabled: dictationEnabled
             )
         case .numbers:
             layout = layoutEngine.generateNumbersLayout(
-                containerSize: bounds.size,
+                containerSize: adjustedBounds.size,
                 traitCollection: traitCollection,
                 isFloating: isFloating,
                 dictationEnabled: dictationEnabled
             )
         case .symbols:
             layout = layoutEngine.generateSymbolsLayout(
-                containerSize: bounds.size,
+                containerSize: adjustedBounds.size,
                 traitCollection: traitCollection,
                 isFloating: isFloating,
                 dictationEnabled: dictationEnabled
@@ -129,19 +141,21 @@ class KeyboardContainerView: UIView {
         for (index, row) in layout.rows.enumerated() {
             if index == 0 {
                 // Smart keys row - create scrollable
-                createScrollableSmartKeysRow(from: row)
+                createScrollableSmartKeysRow(from: row, topInset: topInset)
             } else {
                 // Regular rows
                 for keyInfo in row.keys {
-                    createKeyButton(from: keyInfo)
+                    createKeyButton(from: keyInfo, topInset: topInset)
                 }
             }
         }
     }
 
-    private func createScrollableSmartKeysRow(from row: KeyRowLayout) {
-        // Create scroll view for smart keys
-        let scrollView = UIScrollView(frame: row.frame)
+    private func createScrollableSmartKeysRow(from row: KeyRowLayout, topInset: CGFloat) {
+        // Create scroll view for smart keys - offset by top inset
+        var frame = row.frame
+        frame.origin.y += topInset
+        let scrollView = UIScrollView(frame: frame)
         scrollView.showsHorizontalScrollIndicator = false
         scrollView.showsVerticalScrollIndicator = false
         scrollView.bounces = true
@@ -195,11 +209,15 @@ class KeyboardContainerView: UIView {
 
     // MARK: - Key Button Creation
 
-    private func createKeyButton(from keyInfo: KeyLayoutInfo) {
+    private func createKeyButton(from keyInfo: KeyLayoutInfo, topInset: CGFloat) {
+        // Offset frame by top inset
+        var frame = keyInfo.frame
+        frame.origin.y += topInset
+
         let button = KeyButton(
             label: keyInfo.label,
             output: keyInfo.output,
-            frame: keyInfo.frame,
+            frame: frame,
             alternates: [],
             isModifier: keyInfo.isModifier
         )

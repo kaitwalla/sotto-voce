@@ -14,17 +14,20 @@ struct CustomKey: Codable, Identifiable, Equatable {
     var label: String
     var output: String
     var alternates: [String]  // Long-press alternatives
+    var isModifier: Bool  // True for Ctrl, Shift, etc.
 
     init(
         id: UUID = UUID(),
         label: String,
         output: String,
-        alternates: [String] = []
+        alternates: [String] = [],
+        isModifier: Bool = false
     ) {
         self.id = id
         self.label = label
         self.output = output
         self.alternates = alternates
+        self.isModifier = isModifier
     }
 }
 
@@ -36,6 +39,7 @@ struct KeyboardLayout: Codable, Identifiable, Equatable {
     var hapticFeedbackEnabled: Bool
     var keySoundEnabled: Bool
     var longPressDuration: TimeInterval  // In seconds
+    var dictationEnabled: Bool  // Show/hide dictation button
 
     init(
         id: UUID = UUID(),
@@ -43,7 +47,8 @@ struct KeyboardLayout: Codable, Identifiable, Equatable {
         smartKeys: [CustomKey] = [],
         hapticFeedbackEnabled: Bool = true,
         keySoundEnabled: Bool = false,
-        longPressDuration: TimeInterval = 0.5
+        longPressDuration: TimeInterval = 0.5,
+        dictationEnabled: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -51,6 +56,7 @@ struct KeyboardLayout: Codable, Identifiable, Equatable {
         self.hapticFeedbackEnabled = hapticFeedbackEnabled
         self.keySoundEnabled = keySoundEnabled
         self.longPressDuration = longPressDuration
+        self.dictationEnabled = dictationEnabled
     }
 
     /// Returns the default keyboard layout with developer keys
@@ -58,16 +64,20 @@ struct KeyboardLayout: Codable, Identifiable, Equatable {
         KeyboardLayout(
             name: "Default",
             smartKeys: [
-                CustomKey(label: "Esc", output: "\u{001B}", alternates: []),
-                CustomKey(label: "Tab", output: "\t", alternates: []),
-                CustomKey(label: "{", output: "{", alternates: ["}", "[", "]"]),
-                CustomKey(label: "}", output: "}", alternates: ["{", "[", "]"]),
-                CustomKey(label: "(", output: "(", alternates: [")", "[", "]"]),
-                CustomKey(label: ")", output: ")", alternates: ["(", "[", "]"]),
-                CustomKey(label: ";", output: ";", alternates: [":"]),
-                CustomKey(label: "=", output: "=", alternates: ["==", "==="]),
-                CustomKey(label: "|", output: "|", alternates: ["||", "&", "&&"]),
-                CustomKey(label: "`", output: "`", alternates: ["```"]),
+                CustomKey(label: "⇥", output: "\t"),         // Tab
+                CustomKey(label: "^", output: "", isModifier: true),   // Ctrl
+                CustomKey(label: "⌘", output: "", isModifier: true),   // Command
+                CustomKey(label: "⌥", output: "", isModifier: true),   // Alt/Option
+                CustomKey(label: "{", output: "{"),
+                CustomKey(label: "}", output: "}"),
+                CustomKey(label: "(", output: "("),
+                CustomKey(label: ")", output: ")"),
+                CustomKey(label: ";", output: ";"),
+                CustomKey(label: "`", output: "`"),
+                CustomKey(label: "←", output: ""),  // Left arrow (special handling)
+                CustomKey(label: "→", output: ""),  // Right arrow (special handling)
+                CustomKey(label: "↑", output: ""),  // Up arrow (special handling)
+                CustomKey(label: "↓", output: ""),  // Down arrow (special handling)
             ],
             hapticFeedbackEnabled: true,
             keySoundEnabled: false,

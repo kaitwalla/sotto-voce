@@ -7,6 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0325473DA089A5259E52AC93 /* TextReplacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A84421962FD1ED180DFF8B /* TextReplacement.swift */; };
+		09854CFCBA9E01B7798D7F9E /* TranscriptionProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77AC4E499E67F478D8FA94C9 /* TranscriptionProfile.swift */; };
+		0B1F44169390BA552A03A758 /* KeyboardLayoutEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 630E4013979032DC00A72603 /* KeyboardLayoutEngine.swift */; };
+		0D01470CAC230F99BBD93148 /* KeyboardLayoutEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 630E4013979032DC00A72603 /* KeyboardLayoutEngine.swift */; };
+		557344BC9DBD3A1E568369E0 /* KeyboardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62ED4B788AE89DD20F548CEB /* KeyboardLayout.swift */; };
+		5C4245269B5CF973C97BD67F /* ProfileManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D2E4CC6931BD9F56E5A5BFA /* ProfileManager.swift */; };
+		5D234BC9935A7033408C5FE9 /* KeyButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6EF48F1A5416E2A49DF1F8F /* KeyButton.swift */; };
+		8FE34A3E82386F84A62387AE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57E04E459268899235F639D1 /* SettingsView.swift */; };
 		AA0000010000000000000001 /* SottoVoceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000001 /* SottoVoceApp.swift */; };
 		AA0000030000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000040000000000000001 /* ContentView.swift */; };
 		AA0000050000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000060000000000000001 /* Assets.xcassets */; };
@@ -14,6 +22,13 @@
 		AA0000090000000000000001 /* SottoVoceKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000100000000000000001 /* SottoVoceKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA0000110000000000000001 /* SharedConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000120000000000000001 /* SharedConstants.swift */; };
 		AA0000130000000000000001 /* SharedConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000120000000000000001 /* SharedConstants.swift */; };
+		AC814E9288A3308751A6CA17 /* KeyboardContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8645439CB9072060D1841C8B /* KeyboardContainerView.swift */; };
+		BB64497EAACDB3E5D20F23D2 /* TextReplacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A84421962FD1ED180DFF8B /* TextReplacement.swift */; };
+		D668440CA05DF031C4A3955A /* KeyButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6EF48F1A5416E2A49DF1F8F /* KeyButton.swift */; };
+		F017484E98B0379D6865AF13 /* ProfileManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D2E4CC6931BD9F56E5A5BFA /* ProfileManager.swift */; };
+		F101449AAFF6BDFB2B72C652 /* TranscriptionProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77AC4E499E67F478D8FA94C9 /* TranscriptionProfile.swift */; };
+		FF98414EA2F9D34035DFA585 /* KeyboardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62ED4B788AE89DD20F548CEB /* KeyboardLayout.swift */; };
+		FFB34253B2237E3DFE4A0131 /* KeyboardContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8645439CB9072060D1841C8B /* KeyboardContainerView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -41,6 +56,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		1D2E4CC6931BD9F56E5A5BFA /* ProfileManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ProfileManager.swift; path = Shared/Managers/ProfileManager.swift; sourceTree = SOURCE_ROOT; };
+		57E04E459268899235F639D1 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsView.swift; path = SottoVoce/SettingsView.swift; sourceTree = SOURCE_ROOT; };
+		62ED4B788AE89DD20F548CEB /* KeyboardLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeyboardLayout.swift; path = Shared/Models/KeyboardLayout.swift; sourceTree = SOURCE_ROOT; };
+		630E4013979032DC00A72603 /* KeyboardLayoutEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeyboardLayoutEngine.swift; path = Shared/Layout/KeyboardLayoutEngine.swift; sourceTree = SOURCE_ROOT; };
+		77AC4E499E67F478D8FA94C9 /* TranscriptionProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TranscriptionProfile.swift; path = Shared/Models/TranscriptionProfile.swift; sourceTree = SOURCE_ROOT; };
+		8645439CB9072060D1841C8B /* KeyboardContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeyboardContainerView.swift; path = Shared/Views/KeyboardContainerView.swift; sourceTree = SOURCE_ROOT; };
+		A1A84421962FD1ED180DFF8B /* TextReplacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TextReplacement.swift; path = Shared/Models/TextReplacement.swift; sourceTree = SOURCE_ROOT; };
 		AA0000020000000000000001 /* SottoVoceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SottoVoceApp.swift; sourceTree = "<group>"; };
 		AA0000040000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		AA0000060000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -51,6 +73,7 @@
 		AA0000190000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA0000200000000000000001 /* SottoVoce.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SottoVoce.entitlements; sourceTree = "<group>"; };
 		AA0000210000000000000001 /* SottoVoceKeyboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SottoVoceKeyboard.entitlements; sourceTree = "<group>"; };
+		F6EF48F1A5416E2A49DF1F8F /* KeyButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeyButton.swift; path = Shared/Views/KeyButton.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -74,6 +97,7 @@
 		AA0000240000000000000001 = {
 			isa = PBXGroup;
 			children = (
+				A362EBE92F5CB20C006CB86B,
 				AA0000250000000000000001 /* SottoVoce */,
 				AA0000260000000000000001 /* SottoVoceKeyboard */,
 				AA0000270000000000000001 /* Shared */,
@@ -88,6 +112,7 @@
 				AA0000020000000000000001 /* SottoVoceApp.swift */,
 				AA0000040000000000000001 /* ContentView.swift */,
 				AA0000060000000000000001 /* Assets.xcassets */,
+				57E04E459268899235F639D1 /* SettingsView.swift */,
 			);
 			path = SottoVoce;
 			sourceTree = "<group>";
@@ -106,6 +131,13 @@
 			isa = PBXGroup;
 			children = (
 				AA0000120000000000000001 /* SharedConstants.swift */,
+				630E4013979032DC00A72603 /* KeyboardLayoutEngine.swift */,
+				8645439CB9072060D1841C8B /* KeyboardContainerView.swift */,
+				F6EF48F1A5416E2A49DF1F8F /* KeyButton.swift */,
+				1D2E4CC6931BD9F56E5A5BFA /* ProfileManager.swift */,
+				62ED4B788AE89DD20F548CEB /* KeyboardLayout.swift */,
+				A1A84421962FD1ED180DFF8B /* TextReplacement.swift */,
+				77AC4E499E67F478D8FA94C9 /* TranscriptionProfile.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -219,7 +251,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA0000070000000000000001 /* KeyboardViewController.swift in Sources */,
+				A362EBEA2F5CB20C006CB86B,
 				AA0000130000000000000001 /* SharedConstants.swift in Sources */,
+				0D01470CAC230F99BBD93148 /* KeyboardLayoutEngine.swift in Sources */,
+				FFB34253B2237E3DFE4A0131 /* KeyboardContainerView.swift in Sources */,
+				5D234BC9935A7033408C5FE9 /* KeyButton.swift in Sources */,
+				5C4245269B5CF973C97BD67F /* ProfileManager.swift in Sources */,
+				FF98414EA2F9D34035DFA585 /* KeyboardLayout.swift in Sources */,
+				0325473DA089A5259E52AC93 /* TextReplacement.swift in Sources */,
+				F101449AAFF6BDFB2B72C652 /* TranscriptionProfile.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -229,7 +269,16 @@
 			files = (
 				AA0000010000000000000001 /* SottoVoceApp.swift in Sources */,
 				AA0000030000000000000001 /* ContentView.swift in Sources */,
+				A362EBEB2F5CB20C006CB86B,
 				AA0000110000000000000001 /* SharedConstants.swift in Sources */,
+				0B1F44169390BA552A03A758 /* KeyboardLayoutEngine.swift in Sources */,
+				AC814E9288A3308751A6CA17 /* KeyboardContainerView.swift in Sources */,
+				D668440CA05DF031C4A3955A /* KeyButton.swift in Sources */,
+				F017484E98B0379D6865AF13 /* ProfileManager.swift in Sources */,
+				557344BC9DBD3A1E568369E0 /* KeyboardLayout.swift in Sources */,
+				BB64497EAACDB3E5D20F23D2 /* TextReplacement.swift in Sources */,
+				09854CFCBA9E01B7798D7F9E /* TranscriptionProfile.swift in Sources */,
+				8FE34A3E82386F84A62387AE /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

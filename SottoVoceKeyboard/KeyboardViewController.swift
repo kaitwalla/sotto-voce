@@ -1,46 +1,86 @@
 import UIKit
 
 class KeyboardViewController: UIInputViewController {
-    private var placeholderLabel: UILabel!
+    private var keyboardContainer: KeyboardContainerView!
+    private var heightConstraint: NSLayoutConstraint?
+
+    // Override to hide the keyboard switcher button in the system bar
+    // We provide our own globe button in the toolbar
+    override var needsInputModeSwitchKey: Bool {
+        return false
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        setupKeyboard()
+        updateHeight()
 
-        setupUI()
+        // Hide the autocorrection/suggestion bar at the top
+        if responds(to: #selector(getter: inputAssistantItem)) {
+            inputAssistantItem.leadingBarButtonGroups = []
+            inputAssistantItem.trailingBarButtonGroups = []
+        }
     }
 
-    private func setupUI() {
-        view.backgroundColor = .systemGray5
+    private func updateHeight() {
+        // Calculate the height needed for the keyboard
+        // Letters: 5 rows (smart keys, QWERTY top/middle/bottom, toolbar)
+        // Numbers/Symbols: 4 rows (numbers, symbols, punctuation, toolbar)
+        let keyHeight: CGFloat = traitCollection.horizontalSizeClass == .regular ? 55 : 42
+        let rowSpacing: CGFloat = 8
+        let verticalMargin: CGFloat = 4
 
-        // Add next keyboard button (required by Apple)
-        if self.needsInputModeSwitchKey {
-            let nextKeyboardButton = UIButton(type: .system)
-            nextKeyboardButton.setTitle("🌐", for: .normal)
-            nextKeyboardButton.titleLabel?.font = .systemFont(ofSize: 24)
-            nextKeyboardButton.translatesAutoresizingMaskIntoConstraints = false
-            nextKeyboardButton.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
-            view.addSubview(nextKeyboardButton)
+        // Use 5 rows for letters layout (includes smart keys)
+        let totalHeight = (keyHeight * 5) + (rowSpacing * 4) + (verticalMargin * 2)
 
-            NSLayoutConstraint.activate([
-                nextKeyboardButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 8),
-                nextKeyboardButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -8),
-                nextKeyboardButton.widthAnchor.constraint(equalToConstant: 44),
-                nextKeyboardButton.heightAnchor.constraint(equalToConstant: 44)
-            ])
+        // Remove old constraint if exists
+        if let oldConstraint = heightConstraint {
+            view.removeConstraint(oldConstraint)
         }
 
-        placeholderLabel = UILabel()
-        placeholderLabel.text = "SottoVoce Keyboard"
-        placeholderLabel.textAlignment = .center
-        placeholderLabel.textColor = .label
-        placeholderLabel.translatesAutoresizingMaskIntoConstraints = false
+        // Create new height constraint
+        let newConstraint = NSLayoutConstraint(
+            item: view!,
+            attribute: .height,
+            relatedBy: .equal,
+            toItem: nil,
+            attribute: .notAnAttribute,
+            multiplier: 1.0,
+            constant: totalHeight
+        )
+        newConstraint.priority = .defaultHigh
+        view.addConstraint(newConstraint)
+        heightConstraint = newConstraint
+    }
 
-        view.addSubview(placeholderLabel)
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: nil) { _ in
+            self.updateHeight()
+        }
+    }
+
+    private func setupKeyboard() {
+        view.backgroundColor = .systemGray6
+
+        // Create keyboard container with default layout
+        keyboardContainer = KeyboardContainerView(layout: .default)
+        keyboardContainer.textDocumentProxy = self.textDocumentProxy
+        keyboardContainer.keyboardViewController = self
+        keyboardContainer.translatesAutoresizingMaskIntoConstraints = false
+
+        view.addSubview(keyboardContainer)
 
         NSLayoutConstraint.activate([
-            placeholderLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            placeholderLabel.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+            keyboardContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            keyboardContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            keyboardContainer.topAnchor.constraint(equalTo: view.topAnchor),
+            keyboardContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
+
+        // Force layout to happen immediately
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
     }
 
     override func textWillChange(_ textInput: UITextInput?) {

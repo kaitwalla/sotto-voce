@@ -30,40 +30,71 @@ public class ProfileManager {
         return cacheQueue.sync {
             // Return cached profiles if available
             if let cached = cachedProfiles {
-                return cached
+                return ensureDefaultProfileExists(in: cached)
             }
 
             // Load from disk
             guard let data = userDefaults.data(forKey: profilesKey) else {
-                let empty: [TranscriptionProfile] = []
-                cachedProfiles = empty
-                return empty
+                // No profiles saved yet - return just the default profile
+                let defaultProfiles = [TranscriptionProfile.default]
+                cachedProfiles = defaultProfiles
+                // Save it so it persists
+                cacheQueue.sync(flags: .barrier) {
+                    self.saveProfilesInternal(defaultProfiles)
+                }
+                return defaultProfiles
             }
 
             do {
                 let profiles = try JSONDecoder().decode([TranscriptionProfile].self, from: data)
-                cachedProfiles = profiles
-                return profiles
+                let profilesWithDefault = ensureDefaultProfileExists(in: profiles)
+                cachedProfiles = profilesWithDefault
+
+                // If we added the default profile, save it
+                if profiles.count != profilesWithDefault.count {
+                    cacheQueue.sync(flags: .barrier) {
+                        self.saveProfilesInternal(profilesWithDefault)
+                    }
+                }
+
+                return profilesWithDefault
             } catch {
                 print("Error loading profiles: \(error)")
-                let empty: [TranscriptionProfile] = []
-                cachedProfiles = empty
-                return empty
+                // On error, return just the default profile
+                let defaultProfiles = [TranscriptionProfile.default]
+                cachedProfiles = defaultProfiles
+                return defaultProfiles
             }
         }
+    }
+
+    /// Ensures the default profile exists in the list, adding it if necessary
+    private func ensureDefaultProfileExists(in profiles: [TranscriptionProfile]) -> [TranscriptionProfile] {
+        // Check if default profile already exists
+        if profiles.contains(where: { $0.id == TranscriptionProfile.default.id }) {
+            return profiles
+        }
+
+        // Add default profile at the beginning
+        return [TranscriptionProfile.default] + profiles
     }
 
     /// Saves all profiles to UserDefaults and updates cache
     private func saveProfiles(_ profiles: [TranscriptionProfile]) {
         cacheQueue.async(flags: .barrier) {
-            do {
-                let data = try JSONEncoder().encode(profiles)
-                self.userDefaults.set(data, forKey: self.profilesKey)
-                // Update cache immediately after successful save
-                self.cachedProfiles = profiles
-            } catch {
-                print("Error saving profiles: \(error)")
-            }
+            self.saveProfilesInternal(profiles)
+        }
+    }
+
+    /// Internal save method that must be called from within cacheQueue
+    private func saveProfilesInternal(_ profiles: [TranscriptionProfile]) {
+        do {
+            let data = try JSONEncoder().encode(profiles)
+            self.userDefaults.set(data, forKey: self.profilesKey)
+            // Update cache immediately after successful save
+            self.cachedProfiles = profiles
+        } catch {
+            print("Error saving profiles: \(error)")
         }
     }
 
@@ -126,8 +157,14 @@ public class ProfileManager {
         saveProfiles(profiles)
     }
 
-    /// Deletes a profile
+    /// Deletes a profile (cannot delete the default profile)
     func deleteProfile(_ profile: TranscriptionProfile) {
+        // Prevent deletion of the built-in default profile
+        if profile.id == TranscriptionProfile.default.id {
+            print("⚠️ Cannot delete the built-in default profile")
+            return
+        }
+
         var profiles = loadProfiles()
         profiles.removeAll(where: { $0.id == profile.id })
         saveProfiles(profiles)
@@ -157,7 +194,8 @@ public class ProfileManager {
             lineBreakStyle: profile.lineBreakStyle,
             codeFormatting: profile.codeFormatting,
             customWords: profile.customWords,
-            textReplacements: profile.textReplacements
+            textReplacements: profile.textReplacements,
+            prompt: profile.prompt
         )
 
         saveProfile(newProfile)

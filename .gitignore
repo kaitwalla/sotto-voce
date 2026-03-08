@@ -51,3 +51,9 @@ fastlane/test_output
 ## Other
 *.swp
 *~.nib
+
+## Backup files
+*.backup
+*.bak
+*.pbxproj.backup
+*.pbxproj.bak

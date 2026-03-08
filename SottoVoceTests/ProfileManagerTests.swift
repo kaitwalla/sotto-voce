@@ -16,7 +16,7 @@ final class ProfileManagerTests: XCTestCase {
     override func tearDown() {
         // Clean up test data
         profileManager.deleteAllProfiles()
-        UserDefaults.standard.removePersistentDomain(forName: testSuiteName)
+        UserDefaults(suiteName: testSuiteName)?.removePersistentDomain(forName: testSuiteName)
         super.tearDown()
     }
 

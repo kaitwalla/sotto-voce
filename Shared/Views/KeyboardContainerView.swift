@@ -27,6 +27,9 @@ class KeyboardContainerView: UIView {
     // Cached dictation setting (read from shared UserDefaults)
     private var dictationEnabled: Bool = false
 
+    // Theme configuration
+    private var currentTheme: ColorTheme = .rainbow
+
     // Layout mode tracking
     private var currentLayoutMode: LayoutMode = .letters
     private var hasInitializedLayout = false
@@ -38,12 +41,19 @@ class KeyboardContainerView: UIView {
         case symbols
     }
 
+    // Delete key progressive deletion
+    private var deleteTimer: Timer?
+    private var deleteStartTime: TimeInterval = 0
+    private var deleteCount: Int = 0
+
     // MARK: - Initialization
 
     init(layout: KeyboardLayout = .default) {
         self.layoutEngine = KeyboardLayoutEngine()
         self.keyboardLayout = layout
         super.init(frame: .zero)
+
+        NSLog("⌨️ KeyboardContainerView.init() - BUILD VERSION: 2024-03-07-v2")
 
         // Set background to clear so blur effect shows through
         backgroundColor = .clear
@@ -53,6 +63,15 @@ class KeyboardContainerView: UIView {
 
         // Load dictation setting
         refreshDictationSetting()
+        NSLog("⌨️ Dictation enabled: \(dictationEnabled)")
+
+        // Load theme setting
+        if let defaults = UserDefaults(suiteName: SharedConstants.appGroupIdentifier),
+           let themeString = defaults.string(forKey: "colorTheme"),
+           let theme = ColorTheme(rawValue: themeString) {
+            currentTheme = theme
+            NSLog("⌨️ Loaded theme: \(theme.displayName)")
+        }
 
         // Register for trait changes (iOS 17+)
         registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (self: Self, previousTraitCollection: UITraitCollection) in
@@ -162,12 +181,26 @@ class KeyboardContainerView: UIView {
         var smartKeyButtons: [KeyButton] = []
 
         for keyInfo in row.keys {
+            // Determine if this is a microphone button and apply theme color/gradient to icon
+            var iconColor: UIColor? = nil
+            var iconGradientColors: [UIColor]? = nil
+
+            if case .special(.microphone) = keyInfo.keyType {
+                if currentTheme.recordButtonUsesGradient {
+                    iconGradientColors = currentTheme.recordButtonIconGradientColors
+                } else {
+                    iconColor = currentTheme.recordButtonIconColor
+                }
+            }
+
             let button = KeyButton(
                 label: keyInfo.label,
                 output: keyInfo.output,
                 frame: CGRect(x: contentWidth, y: 0, width: keyInfo.frame.width, height: keyInfo.frame.height),
                 alternates: [],
-                isModifier: keyInfo.isModifier
+                isModifier: keyInfo.isModifier,
+                customIconColor: iconColor,
+                iconGradientColors: iconGradientColors
             )
 
             button.hapticEnabled = keyboardLayout.hapticFeedbackEnabled
@@ -210,12 +243,26 @@ class KeyboardContainerView: UIView {
         var frame = keyInfo.frame
         frame.origin.y += topInset
 
+        // Determine if this is a microphone button and apply theme color/gradient to icon
+        var iconColor: UIColor? = nil
+        var iconGradientColors: [UIColor]? = nil
+
+        if case .special(.microphone) = keyInfo.keyType {
+            if currentTheme.recordButtonUsesGradient {
+                iconGradientColors = currentTheme.recordButtonIconGradientColors
+            } else {
+                iconColor = currentTheme.recordButtonIconColor
+            }
+        }
+
         let button = KeyButton(
             label: keyInfo.label,
             output: keyInfo.output,
             frame: frame,
             alternates: [],
-            isModifier: keyInfo.isModifier
+            isModifier: keyInfo.isModifier,
+            customIconColor: iconColor,
+            iconGradientColors: iconGradientColors
         )
 
         button.hapticEnabled = keyboardLayout.hapticFeedbackEnabled
@@ -232,6 +279,14 @@ class KeyboardContainerView: UIView {
             }
         }
 
+        // Special handling for delete key - add progressive deletion on hold
+        if case .special(.delete) = keyInfo.keyType {
+            // Override touch handling for delete key
+            let longPressGesture = UILongPressGestureRecognizer(target: self, action: #selector(handleDeleteLongPress(_:)))
+            longPressGesture.minimumPressDuration = 0.3
+            button.addGestureRecognizer(longPressGesture)
+        }
+
         // Track modifier keys
         if keyInfo.isModifier {
             modifierKeys[keyInfo.label] = button
@@ -244,6 +299,7 @@ class KeyboardContainerView: UIView {
     // MARK: - Key Handling
 
     private func handleKeyTap(output: String, keyType: KeyLayoutInfo.KeyType, label: String) {
+        print("⌨️ Key tapped: '\(label)' type: \(keyType)")
         guard let proxy = textDocumentProxy else { return }
 
         // Handle arrow keys
@@ -326,6 +382,7 @@ class KeyboardContainerView: UIView {
     }
 
     private func handleSpecialKey(_ type: KeyLayoutInfo.SpecialKeyType, proxy: UITextDocumentProxy) {
+        print("⌨️ Special key: \(type)")
         switch type {
         case .delete:
             proxy.deleteBackward()
@@ -366,6 +423,99 @@ class KeyboardContainerView: UIView {
         }
     }
 
+    // MARK: - Progressive Delete
+
+    @objc private func handleDeleteLongPress(_ gesture: UILongPressGestureRecognizer) {
+        guard let proxy = textDocumentProxy else { return }
+
+        switch gesture.state {
+        case .began:
+            // Start progressive deletion
+            deleteStartTime = Date().timeIntervalSince1970
+            deleteCount = 0
+            startDeleteTimer()
+
+        case .ended, .cancelled:
+            // Stop deletion
+            stopDeleteTimer()
+
+        default:
+            break
+        }
+    }
+
+    private func startDeleteTimer() {
+        // Stop any existing timer
+        stopDeleteTimer()
+
+        // Create repeating timer for progressive deletion
+        deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            self?.performProgressiveDeletion()
+        }
+    }
+
+    private func stopDeleteTimer() {
+        deleteTimer?.invalidate()
+        deleteTimer = nil
+    }
+
+    private func performProgressiveDeletion() {
+        guard let proxy = textDocumentProxy else { return }
+
+        let elapsed = Date().timeIntervalSince1970 - deleteStartTime
+        deleteCount += 1
+
+        // Phase 1: Character deletion (0-1 second)
+        if elapsed < 1.0 {
+            // Delete one character, fast repeat
+            proxy.deleteBackward()
+        }
+        // Phase 2: Word deletion (1-2 seconds)
+        else if elapsed < 2.0 {
+            // Delete word every 2-3 iterations (~0.2-0.3 seconds)
+            if deleteCount % 2 == 0 {
+                deleteWord(proxy: proxy)
+            }
+        }
+        // Phase 3: Multiple word deletion (2+ seconds)
+        else {
+            // Delete multiple words every iteration
+            deleteWord(proxy: proxy)
+            deleteWord(proxy: proxy)
+        }
+    }
+
+    private func deleteWord(proxy: UITextDocumentProxy) {
+        // Get text before cursor
+        guard let beforeText = proxy.documentContextBeforeInput else {
+            proxy.deleteBackward()
+            return
+        }
+
+        // Find the last word boundary (space, punctuation, etc.)
+        var deleteCount = 0
+        var foundNonWhitespace = false
+
+        for char in beforeText.reversed() {
+            if char.isWhitespace || char.isPunctuation {
+                if foundNonWhitespace {
+                    // Found the start of the word
+                    break
+                }
+                // Skip leading whitespace
+                deleteCount += 1
+            } else {
+                foundNonWhitespace = true
+                deleteCount += 1
+            }
+        }
+
+        // Delete the characters
+        for _ in 0..<max(1, deleteCount) {
+            proxy.deleteBackward()
+        }
+    }
+
     // MARK: - Keyboard Dismissal
 
     private func dismissKeyboard() {
@@ -375,17 +525,26 @@ class KeyboardContainerView: UIView {
     // MARK: - Recording (Phase 4)
 
     private var recordingView: RecordingView?
+    private var errorOverlay: UIView?
 
     private func handleMicrophoneButton() {
+        print("🎤 Microphone button tapped")
         // Show recording view directly
         showRecordingView()
     }
 
     private func showRecordingView() {
+        print("🎤 showRecordingView called")
+        print("🎤 recordingView exists: \(recordingView != nil)")
+
         // Create recording view if it doesn't exist
         if recordingView == nil {
+            print("🎤 Creating new RecordingView")
             let recording = RecordingView(frame: bounds)
             recording.translatesAutoresizingMaskIntoConstraints = false
+
+            // Apply current theme
+            recording.setTheme(currentTheme)
 
             // Set up callbacks
             recording.onCancel = { [weak self] in
@@ -402,6 +561,7 @@ class KeyboardContainerView: UIView {
 
         // Add recording view
         if let recordingView = recordingView {
+            print("🎤 Adding recordingView to superview")
             addSubview(recordingView)
 
             NSLayoutConstraint.activate([
@@ -411,24 +571,162 @@ class KeyboardContainerView: UIView {
                 recordingView.bottomAnchor.constraint(equalTo: bottomAnchor)
             ])
 
+            print("🎤 Starting recording Task")
             // Start recording
             Task {
+                print("🎤 Task started - about to call startRecording()")
                 do {
                     try await recordingView.startRecording()
                 } catch {
-                    print("Failed to start recording: \(error)")
-                    hideRecordingView()
+                    print("❌ RECORDING ERROR: \(error)")
+                    print("❌ ERROR TYPE: \(type(of: error))")
+                    print("❌ ERROR LOCALIZED: \(error.localizedDescription)")
+
+                    // Hide recording view first
+                    await MainActor.run {
+                        hideRecordingView()
+
+                        // Show error overlay after a brief delay
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                            self.showRecordingError(error)
+                        }
+                    }
                 }
             }
         }
     }
 
     private func hideRecordingView() {
+        print("🎤 hideRecordingView() called")
         recordingView?.removeFromSuperview()
     }
 
     private func insertTranscribedText(_ text: String) {
+        NSLog("⌨️ insertTranscribedText called with: '\(text)'")
         textDocumentProxy?.insertText(text)
+        NSLog("⌨️ Text inserted into document proxy")
+    }
+
+    // MARK: - Error Handling
+
+    private func showRecordingError(_ error: Error) {
+        print("🔴 showRecordingError called")
+        print("🔴 Bounds: \(bounds)")
+
+        // Remove any existing error overlay
+        errorOverlay?.removeFromSuperview()
+
+        // Create error overlay with blur
+        let overlay = UIView(frame: bounds)
+        let blurEffect = UIBlurEffect(style: .systemChromeMaterial)
+        let blurView = UIVisualEffectView(effect: blurEffect)
+        blurView.frame = overlay.bounds
+        blurView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        overlay.addSubview(blurView)
+
+        print("🔴 Created overlay with frame: \(overlay.frame)")
+
+        // Error container with subtle styling
+        let container = UIView()
+        container.backgroundColor = UIColor.secondarySystemBackground
+        container.layer.cornerRadius = 16
+        container.layer.shadowColor = UIColor.black.cgColor
+        container.layer.shadowOpacity = 0.15
+        container.layer.shadowRadius = 20
+        container.layer.shadowOffset = CGSize(width: 0, height: 10)
+        container.translatesAutoresizingMaskIntoConstraints = false
+
+        // Error icon using SF Symbol
+        let iconView = UIImageView(image: UIImage(systemName: "exclamationmark.triangle.fill"))
+        iconView.tintColor = .systemOrange
+        iconView.contentMode = .scaleAspectFit
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+
+        // Error title
+        let titleLabel = UILabel()
+        titleLabel.text = "Unable to Record"
+        titleLabel.font = UIFont.systemFont(ofSize: 20, weight: .semibold)
+        titleLabel.textColor = .label
+        titleLabel.textAlignment = .center
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        // Error message - customize based on error type
+        let messageLabel = UILabel()
+        let errorMessage: String
+        if let transcriptionError = error as? TranscriptionError {
+            switch transcriptionError {
+            case .permissionDenied:
+                errorMessage = "Open the SottoVoce app and grant microphone permission in Settings."
+            case .modelNotLoaded:
+                errorMessage = "Open the SottoVoce app, go to Settings → Voice Input, and download the AI model."
+            case .unsupportedLanguage(let lang):
+                errorMessage = "The language '\(lang)' is not supported."
+            default:
+                errorMessage = error.localizedDescription
+            }
+        } else {
+            errorMessage = error.localizedDescription
+        }
+        messageLabel.text = errorMessage
+        messageLabel.font = UIFont.systemFont(ofSize: 15)
+        messageLabel.textColor = .secondaryLabel
+        messageLabel.textAlignment = .center
+        messageLabel.numberOfLines = 0
+        messageLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        // Dismiss button
+        var buttonConfig = UIButton.Configuration.filled()
+        buttonConfig.title = "OK"
+        buttonConfig.baseBackgroundColor = .systemBlue
+        buttonConfig.cornerStyle = .medium
+        buttonConfig.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 24, bottom: 12, trailing: 24)
+
+        let dismissButton = UIButton(configuration: buttonConfig)
+        dismissButton.translatesAutoresizingMaskIntoConstraints = false
+        dismissButton.addTarget(self, action: #selector(dismissErrorOverlay), for: .touchUpInside)
+
+        // Add subviews
+        container.addSubview(iconView)
+        container.addSubview(titleLabel)
+        container.addSubview(messageLabel)
+        container.addSubview(dismissButton)
+        overlay.addSubview(container)
+        addSubview(overlay)
+
+        // Layout constraints
+        NSLayoutConstraint.activate([
+            container.centerXAnchor.constraint(equalTo: overlay.centerXAnchor),
+            container.centerYAnchor.constraint(equalTo: overlay.centerYAnchor),
+            container.widthAnchor.constraint(equalTo: overlay.widthAnchor, multiplier: 0.85),
+
+            iconView.topAnchor.constraint(equalTo: container.topAnchor, constant: 24),
+            iconView.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            iconView.widthAnchor.constraint(equalToConstant: 48),
+            iconView.heightAnchor.constraint(equalToConstant: 48),
+
+            titleLabel.topAnchor.constraint(equalTo: iconView.bottomAnchor, constant: 16),
+            titleLabel.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 24),
+            titleLabel.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -24),
+
+            messageLabel.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 12),
+            messageLabel.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 24),
+            messageLabel.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -24),
+
+            dismissButton.topAnchor.constraint(equalTo: messageLabel.bottomAnchor, constant: 24),
+            dismissButton.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            dismissButton.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -24)
+        ])
+
+        errorOverlay = overlay
+
+        print("🔴 Error overlay added to view. Subviews count: \(subviews.count)")
+        print("🔴 Error overlay superview: \(overlay.superview != nil)")
+    }
+
+    @objc private func dismissErrorOverlay() {
+        print("🔴 Dismissing error overlay")
+        errorOverlay?.removeFromSuperview()
+        errorOverlay = nil
     }
 
 }

@@ -32,10 +32,11 @@ public class AudioInputHandler {
 
     public private(set) var isRecording: Bool = false
 
-    /// The audio format (16kHz mono, 16-bit PCM)
+    /// The audio format (16kHz mono, Float32 PCM)
+    /// Note: Using Float32 for compatibility with ML models (Parakeet expects Float32)
     public var audioFormat: AVAudioFormat {
-        // Return the desired format: 16kHz, mono, 16-bit PCM
-        return AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000.0, channels: 1, interleaved: false)!
+        // Return the desired format: 16kHz, mono, Float32 PCM
+        return AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16000.0, channels: 1, interleaved: false)!
     }
 
     /// Callback for audio buffers

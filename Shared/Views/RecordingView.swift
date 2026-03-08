@@ -36,18 +36,27 @@ class RecordingView: UIView {
     private var textFormatter: TextFormatter?
 
     // UI Components
-    private let pulseView: UIView = {
+    private let waveformView: UIView = {
         let view = UIView()
-        view.backgroundColor = .systemRed
-        view.layer.cornerRadius = 50
         view.translatesAutoresizingMaskIntoConstraints = false
         return view
     }()
 
+    private var waveformBars: [CAShapeLayer] = []
+    private var waveformTimers: [Timer] = []
+    private var currentAmplitude: CGFloat = 0.0
+
+    // Theme configuration
+    private var currentTheme: ColorTheme = .rainbow {
+        didSet {
+            updateThemeColors()
+        }
+    }
+
     private let timerLabel: UILabel = {
         let label = UILabel()
-        label.font = .monospacedSystemFont(ofSize: 48, weight: .medium)
-        label.textAlignment = .center
+        label.font = UIFont.monospacedSystemFont(ofSize: 17, weight: .medium)
+        label.textAlignment = .right
         label.textColor = .label
         label.text = "0:00"
         label.translatesAutoresizingMaskIntoConstraints = false
@@ -56,45 +65,48 @@ class RecordingView: UIView {
 
     private let profileButton: UIButton = {
         let button = UIButton(type: .system)
-        button.setTitle("Default Profile", for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        button.setTitle("Default", for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 17, weight: .medium)
         button.translatesAutoresizingMaskIntoConstraints = false
         return button
     }()
 
     private let stopButton: UIButton = {
-        let button = UIButton(type: .system)
-        button.setTitle("Stop", for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 18, weight: .semibold)
-        button.backgroundColor = .systemRed
-        button.setTitleColor(.white, for: .normal)
-        button.layer.cornerRadius = 25
+        let button = UIButton(type: .custom)
+        var config = UIButton.Configuration.filled()
+        config.title = "Stop"
+        config.baseForegroundColor = .white
+        config.baseBackgroundColor = .systemRed
+        config.cornerStyle = .medium
+        config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20)
+        button.configuration = config
         button.translatesAutoresizingMaskIntoConstraints = false
         return button
     }()
 
     private let cancelButton: UIButton = {
-        let button = UIButton(type: .system)
-        button.setTitle("Cancel", for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        let button = UIButton(type: .custom)
+        var config = UIButton.Configuration.gray()
+        config.title = "Cancel"
+        config.cornerStyle = .medium
+        config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20)
+        button.configuration = config
         button.translatesAutoresizingMaskIntoConstraints = false
         return button
-    }()
-
-    private let statusLabel: UILabel = {
-        let label = UILabel()
-        label.font = .systemFont(ofSize: 14)
-        label.textAlignment = .center
-        label.textColor = .secondaryLabel
-        label.text = "Ready to record"
-        label.translatesAutoresizingMaskIntoConstraints = false
-        return label
     }()
 
     // MARK: - Initialization
 
     override init(frame: CGRect) {
         super.init(frame: frame)
+
+        // Load saved theme preference
+        if let defaults = UserDefaults(suiteName: SharedConstants.appGroupIdentifier),
+           let themeString = defaults.string(forKey: "colorTheme"),
+           let theme = ColorTheme(rawValue: themeString) {
+            currentTheme = theme
+        }
+
         setupUI()
         setupActions()
     }
@@ -105,49 +117,187 @@ class RecordingView: UIView {
 
     deinit {
         timer?.invalidate()
+        waveformTimers.forEach { $0.invalidate() }
     }
 
     // MARK: - UI Setup
 
     private func setupUI() {
-        backgroundColor = .systemBackground
+        // Standard iOS keyboard blur background
+        let blurEffect = UIBlurEffect(style: .systemChromeMaterial)
+        let blurView = UIVisualEffectView(effect: blurEffect)
+        blurView.frame = bounds
+        blurView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(blurView)
 
-        addSubview(pulseView)
-        addSubview(timerLabel)
+        // Add all UI elements on top of blur
         addSubview(profileButton)
+        addSubview(timerLabel)
+        addSubview(waveformView)
         addSubview(stopButton)
         addSubview(cancelButton)
-        addSubview(statusLabel)
+
+        // Create button container for side-by-side layout
+        let buttonStack = UIStackView(arrangedSubviews: [cancelButton, stopButton])
+        buttonStack.axis = .horizontal
+        buttonStack.spacing = 12
+        buttonStack.distribution = .fillEqually
+        buttonStack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(buttonStack)
 
         NSLayoutConstraint.activate([
-            // Pulse view (center, circular)
-            pulseView.centerXAnchor.constraint(equalTo: centerXAnchor),
-            pulseView.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -40),
-            pulseView.widthAnchor.constraint(equalToConstant: 100),
-            pulseView.heightAnchor.constraint(equalToConstant: 100),
+            // Profile button top left
+            profileButton.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 8),
+            profileButton.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 16),
 
-            // Timer below pulse
-            timerLabel.topAnchor.constraint(equalTo: pulseView.bottomAnchor, constant: 30),
-            timerLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
+            // Timer top right
+            timerLabel.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 8),
+            timerLabel.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -16),
 
-            // Status label
-            statusLabel.topAnchor.constraint(equalTo: timerLabel.bottomAnchor, constant: 12),
-            statusLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
+            // Waveform view (center) - full width, no margins
+            waveformView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            waveformView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            waveformView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            waveformView.heightAnchor.constraint(equalToConstant: 80),
 
-            // Profile button at top
-            profileButton.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 20),
-            profileButton.centerXAnchor.constraint(equalTo: centerXAnchor),
-
-            // Stop button at bottom
-            stopButton.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -80),
-            stopButton.centerXAnchor.constraint(equalTo: centerXAnchor),
-            stopButton.widthAnchor.constraint(equalToConstant: 200),
-            stopButton.heightAnchor.constraint(equalToConstant: 50),
-
-            // Cancel button below stop
-            cancelButton.topAnchor.constraint(equalTo: stopButton.bottomAnchor, constant: 12),
-            cancelButton.centerXAnchor.constraint(equalTo: centerXAnchor)
+            // Button stack at bottom (side-by-side)
+            buttonStack.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -16),
+            buttonStack.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 16),
+            buttonStack.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -16),
+            buttonStack.heightAnchor.constraint(equalToConstant: 44)
         ])
+
+        // Set up waveform animation
+        setupWaveformAnimation()
+    }
+
+    private func setupWaveformAnimation() {
+        // Create multiple flowing wavy lines (but don't start animation yet)
+        let numberOfLines = 8
+        let themeColors = currentTheme.waveformColors
+
+        for i in 0..<numberOfLines {
+            let waveLayer = CAShapeLayer()
+            waveLayer.lineWidth = 2.5
+            waveLayer.fillColor = UIColor.clear.cgColor
+            waveLayer.lineCap = .round
+            waveLayer.lineJoin = .round
+
+            // Use theme color for this wave line
+            let color = themeColors[i]
+            waveLayer.strokeColor = color.cgColor
+
+            waveformView.layer.addSublayer(waveLayer)
+            waveformBars.append(waveLayer)
+        }
+
+        // Note: Animation will start when recording actually begins
+    }
+
+    private func stopWaveformAnimation() {
+        // Stop all animation timers
+        waveformTimers.forEach { $0.invalidate() }
+        waveformTimers.removeAll()
+        NSLog("🌊 Waveform animation stopped")
+    }
+
+    private func startWaveformAnimation() {
+        // Stop any existing animation first
+        stopWaveformAnimation()
+
+        // Animate each wave line with different phase offsets
+        for (index, waveLayer) in waveformBars.enumerated() {
+            let waveTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self, weak waveLayer] _ in
+                guard let self = self, let waveLayer = waveLayer else { return }
+
+                let width = self.waveformView.bounds.width
+                let height = self.waveformView.bounds.height
+                let lineHeight = height / CGFloat(self.waveformBars.count)
+                let yPosition = lineHeight * CGFloat(index) + lineHeight / 2
+
+                let path = UIBezierPath()
+                path.move(to: CGPoint(x: 0, y: yPosition))
+
+                // Create wavy line with amplitude based on voice input
+                let frequency = 0.015 + CGFloat(index) * 0.002  // Different frequency per line
+                // Amplitude responds to voice: quiet = 3-5, loud = 20-25
+                // Increased range for more visible animation
+                let baseAmplitude = 3 + (self.currentAmplitude * 22)
+                let amplitude = baseAmplitude + CGFloat.random(in: -1...1)  // Small random variation
+                let phase = Date().timeIntervalSince1970 * 3 + Double(index) * 0.8  // Moving phase
+
+                // Shiver parameters (high-frequency tremor)
+                let shiverFrequency: CGFloat = 0.3 + CGFloat(index) * 0.05  // Much higher frequency than main wave
+                let shiverPhase = Date().timeIntervalSince1970 * 8 + Double(index) * 1.2  // Faster movement
+                let maxShiverAmplitude = self.currentAmplitude * 25  // Shiver intensity scales with voice (very dramatic and sensitive)
+
+                for x in stride(from: 0, through: width, by: 2) {
+                    // Calculate shiver envelope (0 → 1 → stay → 0)
+                    let normalizedX = x / width  // 0.0 to 1.0
+                    let shiverEnvelope: CGFloat
+                    if normalizedX < 0.15 {
+                        // Ramp up: 0% to 15%
+                        shiverEnvelope = normalizedX / 0.15
+                    } else if normalizedX < 0.85 {
+                        // Stay at 100%: 15% to 85%
+                        shiverEnvelope = 1.0
+                    } else {
+                        // Ramp down: 85% to 100%
+                        shiverEnvelope = 1.0 - ((normalizedX - 0.85) / 0.15)
+                    }
+
+                    // Main wave
+                    let mainWave = sin(CGFloat(x) * frequency + CGFloat(phase)) * amplitude
+
+                    // Shiver wave (high-frequency, modulated by envelope and voice amplitude)
+                    let shiver = sin(CGFloat(x) * shiverFrequency + CGFloat(shiverPhase)) * maxShiverAmplitude * shiverEnvelope
+
+                    // Combine main wave + shiver
+                    let y = yPosition + mainWave + shiver
+                    path.addLine(to: CGPoint(x: x, y: y))
+                }
+
+                waveLayer.path = path.cgPath
+            }
+
+            waveformTimers.append(waveTimer)
+            RunLoop.current.add(waveTimer, forMode: .common)
+        }
+    }
+
+    private var waveformUpdateCount = 0
+
+    private func updateWaveformWithAudio(_ buffer: AVAudioPCMBuffer) {
+        // Calculate RMS amplitude from audio buffer
+        guard let channelData = buffer.floatChannelData?[0] else {
+            NSLog("🌊 ❌ floatChannelData is nil - buffer format might not be Float32")
+            return
+        }
+        let frameLength = Int(buffer.frameLength)
+
+        var sum: Float = 0
+        for i in 0..<frameLength {
+            sum += channelData[i] * channelData[i]
+        }
+        let rms = sqrt(sum / Float(frameLength))
+
+        // Log every 30 updates (~1 second) to avoid spam
+        waveformUpdateCount += 1
+        if waveformUpdateCount % 30 == 0 {
+            NSLog("🌊 RMS: \(rms), frameLength: \(frameLength)")
+        }
+
+        // Smooth the amplitude changes
+        // Increased scaling: rms * 35 for highly sensitive animation
+        DispatchQueue.main.async {
+            let targetAmplitude = CGFloat(min(rms * 35, 1.0))  // Scale and cap at 1.0
+            self.currentAmplitude = self.currentAmplitude * 0.7 + targetAmplitude * 0.3  // Smooth transition
+
+            // Log current amplitude every 30 updates
+            if self.waveformUpdateCount % 30 == 0 {
+                NSLog("🌊 currentAmplitude: \(self.currentAmplitude)")
+            }
+        }
     }
 
     private func setupActions() {
@@ -158,27 +308,50 @@ class RecordingView: UIView {
 
     // MARK: - Public Methods
 
+    /// Set the color theme for waveform and buttons
+    func setTheme(_ theme: ColorTheme) {
+        currentTheme = theme
+    }
+
     /// Start recording
     func startRecording() async throws {
+        NSLog("🎙️ startRecording() called - THIS IS THE NEW BUILD")
+
         // Check microphone permission
-        guard audioSessionManager.hasMicrophonePermission() else {
+        let hasPerm = audioSessionManager.hasMicrophonePermission()
+        NSLog("🎙️ hasMicrophonePermission: \(hasPerm)")
+
+        guard hasPerm else {
+            NSLog("🎙️ Permission denied - throwing error")
             throw TranscriptionError.permissionDenied
         }
+
+        NSLog("🎙️ Permission granted - continuing")
 
         // Load active profile
         let profile = ProfileManager.shared.getActiveProfile()
         textFormatter = TextFormatter(profile: profile)
         profileButton.setTitle(profile.name, for: .normal)
 
-        // Initialize transcription engine (using Apple Speech for now)
-        let engine = AppleSpeechTranscriptionEngine()
+        // Get transcription backend preference from settings
+        let defaults = UserDefaults(suiteName: SharedConstants.appGroupIdentifier)
+        let backendPreference = defaults?.string(forKey: "transcriptionBackend") ?? "apple"
+        let parakeetVersion = defaults?.string(forKey: "parakeetModelVersion") ?? "v3"
+
+        // Initialize transcription engine based on user preference
+        let engine: TranscriptionEngine
+        if backendPreference == "parakeet" {
+            let version: ParakeetTranscriptionEngine.ParakeetVersion = parakeetVersion == "v2" ? .v2 : .v3
+            // Use preloaded engine if available (much faster!)
+            engine = ModelPreloader.shared.getEngine(version: version)
+        } else {
+            engine = AppleSpeechTranscriptionEngine()
+        }
         transcriptionEngine = engine
 
         // Set up callbacks
         engine.onPartialResult = { [weak self] result in
-            DispatchQueue.main.async {
-                self?.statusLabel.text = result.text
-            }
+            // Partial results shown via waveform animation
         }
 
         engine.onFinalResult = { [weak self] result in
@@ -194,13 +367,27 @@ class RecordingView: UIView {
         }
 
         // Initialize engine
-        try await engine.initialize(language: "en-US")
+        do {
+            NSLog("🎙️ About to initialize \(backendPreference) engine (version: \(parakeetVersion))")
+            try await engine.initialize(language: "en-US")
+            NSLog("🎙️ Engine initialized successfully")
+        } catch {
+            NSLog("🎙️ ❌ Engine initialization failed: \(error)")
+            throw error
+        }
 
         // Activate audio session
         try audioSessionManager.activate(mode: .recording)
 
         // Start transcription
-        try await engine.startTranscribing()
+        do {
+            NSLog("🎙️ Starting transcription...")
+            try await engine.startTranscribing()
+            NSLog("🎙️ Transcription started successfully")
+        } catch {
+            NSLog("🎙️ ❌ Failed to start transcription: \(error)")
+            throw error
+        }
 
         // Set audio buffer callback
         audioInputHandler.onAudioBuffer = { [weak self, weak engine] buffer in
@@ -208,33 +395,64 @@ class RecordingView: UIView {
             Task {
                 try? await engine.processAudio(buffer)
             }
-            self?.updatePulseAnimation(with: buffer)
+            self?.updateWaveformWithAudio(buffer)
         }
 
         // Start audio input
-        try audioInputHandler.startRecording()
+        do {
+            NSLog("🎙️ Starting audio input...")
+            try audioInputHandler.startRecording()
+            NSLog("🎙️ Audio input started successfully")
+        } catch {
+            NSLog("🎙️ ❌ Failed to start audio input: \(error)")
+            throw error
+        }
+
+        // Reset waveform amplitude
+        currentAmplitude = 0.0
+        waveformUpdateCount = 0
 
         // Update state
         state = .recording
         recordingStartTime = Date()
         startTimer()
+
+        // Start waveform animation NOW that recording is actually ready
+        NSLog("🌊 Starting waveform animation - recording is ready")
+        startWaveformAnimation()
     }
 
     /// Stop recording and process
     func stopRecording() async throws {
-        guard state == .recording else { return }
+        NSLog("🎙️ stopRecording() called")
+        guard state == .recording else {
+            NSLog("🎙️ ❌ Not in recording state (current: \(state))")
+            return
+        }
 
+        NSLog("🎙️ Setting state to processing")
         state = .processing
-        statusLabel.text = "Processing..."
         stopTimer()
+        stopWaveformAnimation()
 
         // Stop audio input
+        NSLog("🎙️ Stopping audio input...")
         audioInputHandler.stopRecording()
 
         // Finalize transcription
         if let engine = transcriptionEngine {
-            let result = try await engine.stopTranscribing()
-            handleTranscriptionComplete(result.text)
+            NSLog("🎙️ Engine exists, calling stopTranscribing()...")
+            do {
+                let result = try await engine.stopTranscribing()
+                NSLog("🎙️ Got result from engine: '\(result.text)'")
+                // Note: handleTranscriptionComplete will be called via onFinalResult callback
+                // Don't call it here to avoid duplicate insertion
+            } catch {
+                NSLog("🎙️ ❌ stopTranscribing threw error: \(error)")
+                throw error
+            }
+        } else {
+            NSLog("🎙️ ❌ No transcription engine!")
         }
     }
 
@@ -243,32 +461,43 @@ class RecordingView: UIView {
     private func updateUIForState() {
         switch state {
         case .idle:
-            statusLabel.text = "Ready to record"
             stopButton.isEnabled = false
             cancelButton.isEnabled = true
 
         case .recording:
-            statusLabel.text = "Recording..."
             stopButton.isEnabled = true
-            stopButton.backgroundColor = .systemRed
+            var config = stopButton.configuration
+            config?.baseBackgroundColor = currentTheme.stopButtonColor
+            stopButton.configuration = config
             cancelButton.isEnabled = true
-            startPulseAnimation()
 
         case .processing:
-            statusLabel.text = "Processing..."
             stopButton.isEnabled = false
             cancelButton.isEnabled = false
-            stopPulseAnimation()
 
         case .completed:
-            statusLabel.text = "Complete"
-            stopPulseAnimation()
+            break
 
-        case .error(let message):
-            statusLabel.text = "Error: \(message)"
+        case .error(_):
             stopButton.isEnabled = false
             cancelButton.isEnabled = true
-            stopPulseAnimation()
+        }
+    }
+
+    private func updateThemeColors() {
+        // Update waveform colors
+        let themeColors = currentTheme.waveformColors
+        for (index, waveLayer) in waveformBars.enumerated() {
+            if index < themeColors.count {
+                waveLayer.strokeColor = themeColors[index].cgColor
+            }
+        }
+
+        // Update stop button color (if in recording state)
+        if case .recording = state {
+            var config = stopButton.configuration
+            config?.baseBackgroundColor = currentTheme.stopButtonColor
+            stopButton.configuration = config
         }
     }
 
@@ -292,51 +521,18 @@ class RecordingView: UIView {
         timerLabel.text = String(format: "%d:%02d", minutes, seconds)
     }
 
-    private func startPulseAnimation() {
-        pulseView.alpha = 1.0
-
-        UIView.animate(withDuration: 0.8, delay: 0, options: [.repeat, .autoreverse, .curveEaseInOut]) {
-            self.pulseView.transform = CGAffineTransform(scaleX: 1.2, y: 1.2)
-            self.pulseView.alpha = 0.6
-        }
-    }
-
-    private func stopPulseAnimation() {
-        pulseView.layer.removeAllAnimations()
-        UIView.animate(withDuration: 0.3) {
-            self.pulseView.transform = .identity
-            self.pulseView.alpha = 1.0
-        }
-    }
-
-    private func updatePulseAnimation(with buffer: AVAudioPCMBuffer) {
-        // Calculate RMS amplitude for pulse size
-        guard let channelData = buffer.floatChannelData?[0] else { return }
-        let frameLength = Int(buffer.frameLength)
-
-        var sum: Float = 0
-        for i in 0..<frameLength {
-            sum += channelData[i] * channelData[i]
-        }
-        let rms = sqrt(sum / Float(frameLength))
-
-        // Scale pulse based on amplitude (0.8 to 1.4)
-        let scale = 0.8 + CGFloat(min(rms * 10, 0.6))
-
-        DispatchQueue.main.async {
-            UIView.animate(withDuration: 0.1) {
-                self.pulseView.transform = CGAffineTransform(scaleX: scale, y: scale)
-            }
-        }
-    }
 
     private func handleTranscriptionComplete(_ text: String) {
+        NSLog("🎙️ handleTranscriptionComplete called with text: '\(text)'")
+
         // Apply text formatting
         let formattedText = textFormatter?.format(text) ?? text
+        NSLog("🎙️ Formatted text: '\(formattedText)'")
 
         state = .completed
 
         // Call completion handler
+        NSLog("🎙️ Calling onComplete callback")
         onComplete?(formattedText)
     }
 
@@ -350,6 +546,7 @@ class RecordingView: UIView {
 
     @objc private func cancelButtonTapped() {
         stopTimer()
+        stopWaveformAnimation()
         audioInputHandler.stopRecording()
         transcriptionEngine?.cancelTranscription()
         onCancel?()
@@ -364,28 +561,220 @@ class RecordingView: UIView {
         let profiles = ProfileManager.shared.loadProfiles()
         let activeProfile = ProfileManager.shared.getActiveProfile()
 
-        let alert = UIAlertController(title: "Select Profile", message: nil, preferredStyle: .actionSheet)
+        // Create custom profile selector view for keyboard extension compatibility
+        let selectorView = ProfileSelectorView(frame: bounds)
+        selectorView.profiles = profiles
+        selectorView.activeProfileID = activeProfile.id
+        selectorView.theme = currentTheme
+        selectorView.onSelect = { [weak self] profile in
+            ProfileManager.shared.setActiveProfile(profile)
+            self?.profileButton.setTitle(profile.name, for: .normal)
+            self?.textFormatter = TextFormatter(profile: profile)
+        }
+        selectorView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 
-        for profile in profiles {
-            let action = UIAlertAction(title: profile.name, style: .default) { [weak self] _ in
-                ProfileManager.shared.setActiveProfile(profile)
-                self?.profileButton.setTitle(profile.name, for: .normal)
-                self?.textFormatter = TextFormatter(profile: profile)
+        addSubview(selectorView)
+        selectorView.show()
+    }
+}
+
+// MARK: - Profile Selector View
+
+/// Custom profile selector for keyboard extensions (UIAlertController not available)
+private class ProfileSelectorView: UIView {
+    var profiles: [TranscriptionProfile] = []
+    var activeProfileID: UUID?
+    var onSelect: ((TranscriptionProfile) -> Void)?
+    var theme: ColorTheme = .rainbow
+
+    private let containerView = UIView()
+    private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        setupUI()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    private func setupUI() {
+        backgroundColor = UIColor.black.withAlphaComponent(0.4)
+        alpha = 0
+
+        // Container with rounded corners
+        containerView.backgroundColor = .systemBackground
+        containerView.layer.cornerRadius = 12
+        containerView.clipsToBounds = true
+        containerView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(containerView)
+
+        // Table view (no title)
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
+        tableView.translatesAutoresizingMaskIntoConstraints = false
+        tableView.isScrollEnabled = true
+        tableView.backgroundColor = .clear
+        tableView.layer.cornerRadius = 8
+        containerView.addSubview(tableView)
+
+        NSLayoutConstraint.activate([
+            containerView.centerXAnchor.constraint(equalTo: centerXAnchor),
+            containerView.centerYAnchor.constraint(equalTo: centerYAnchor),
+            containerView.widthAnchor.constraint(equalTo: widthAnchor, multiplier: 0.8),
+            containerView.heightAnchor.constraint(equalToConstant: 280),
+
+            // Table view now fills the container (no title)
+            tableView.topAnchor.constraint(equalTo: containerView.topAnchor),
+            tableView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
+            tableView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor)
+        ])
+
+        // Tap outside to dismiss
+        let tapGesture = UITapGestureRecognizer(target: self, action: #selector(backgroundTapped))
+        tapGesture.delegate = self
+        addGestureRecognizer(tapGesture)
+    }
+
+    func show() {
+        tableView.reloadData()
+        UIView.animate(withDuration: 0.25) {
+            self.alpha = 1
+        }
+    }
+
+    @objc private func backgroundTapped(_ gesture: UITapGestureRecognizer) {
+        let location = gesture.location(in: self)
+        // Only dismiss if tap is outside the container
+        if !containerView.frame.contains(location) {
+            dismiss()
+        }
+    }
+
+    private func dismiss() {
+        UIView.animate(withDuration: 0.25, animations: {
+            self.alpha = 0
+        }) { _ in
+            self.removeFromSuperview()
+        }
+    }
+}
+
+extension ProfileSelectorView: UITableViewDataSource, UITableViewDelegate, UIGestureRecognizerDelegate {
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        // Allow touches to pass through to table view
+        return touch.view == self
+    }
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        return profiles.count
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
+        let profile = profiles[indexPath.row]
+
+        var config = cell.defaultContentConfiguration()
+        config.text = profile.name
+
+        // Show checkmark for active profile with theme color
+        if profile.id == activeProfileID {
+            cell.accessoryType = .checkmark
+            // Use theme color for checkmark (for rainbow, use a nice default gradient color)
+            if theme.recordButtonUsesGradient {
+                // Use the first color from the gradient (red)
+                cell.tintColor = theme.recordButtonIconGradientColors.first ?? .systemBlue
+            } else {
+                cell.tintColor = theme.recordButtonIconColor
             }
-
-            // Checkmark for active profile
-            if profile.id == activeProfile.id {
-                action.setValue(true, forKey: "checked")
-            }
-
-            alert.addAction(action)
+        } else {
+            cell.accessoryType = .none
         }
 
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        cell.contentConfiguration = config
+        cell.backgroundColor = .systemBackground
+        return cell
+    }
 
-        // Present from nearest view controller
-        if let viewController = self.window?.rootViewController {
-            viewController.present(alert, animated: true)
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        let profile = profiles[indexPath.row]
+        onSelect?(profile)
+        dismiss()
+    }
+
+    // MARK: - Swipe to Delete
+
+    func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool {
+        let profile = profiles[indexPath.row]
+        // Cannot delete the default profile
+        return profile.id != TranscriptionProfile.default.id
+    }
+
+    func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
+        if editingStyle == .delete {
+            let profile = profiles[indexPath.row]
+
+            // Delete from ProfileManager
+            ProfileManager.shared.deleteProfile(profile)
+
+            // Remove from local array
+            profiles.remove(at: indexPath.row)
+
+            // Animate deletion
+            tableView.deleteRows(at: [indexPath], with: .fade)
+
+            // If we deleted the active profile, update the active profile ID
+            if profile.id == activeProfileID {
+                // Select the default profile
+                activeProfileID = TranscriptionProfile.default.id
+            }
         }
+    }
+
+    func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
+        let profile = profiles[indexPath.row]
+
+        // Cannot delete the default profile
+        guard profile.id != TranscriptionProfile.default.id else {
+            return nil
+        }
+
+        // Delete action with theme color
+        let deleteAction = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, completionHandler in
+            guard let self = self else {
+                completionHandler(false)
+                return
+            }
+
+            // Delete from ProfileManager
+            ProfileManager.shared.deleteProfile(profile)
+
+            // Remove from local array
+            self.profiles.remove(at: indexPath.row)
+
+            // Animate deletion
+            tableView.deleteRows(at: [indexPath], with: .fade)
+
+            // If we deleted the active profile, update the active profile ID
+            if profile.id == self.activeProfileID {
+                // Select the default profile
+                self.activeProfileID = TranscriptionProfile.default.id
+            }
+
+            completionHandler(true)
+        }
+
+        // Use theme color for delete button
+        if theme.recordButtonUsesGradient {
+            deleteAction.backgroundColor = theme.recordButtonIconGradientColors.first ?? .systemRed
+        } else {
+            deleteAction.backgroundColor = theme.recordButtonIconColor
+        }
+
+        return UISwipeActionsConfiguration(actions: [deleteAction])
     }
 }

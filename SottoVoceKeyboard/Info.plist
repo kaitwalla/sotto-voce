@@ -22,6 +22,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>The keyboard needs microphone access to transcribe your voice.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>The keyboard uses speech recognition to transcribe your voice into text.</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionAttributes</key>

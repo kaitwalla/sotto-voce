@@ -11,6 +11,9 @@ public class TextFormatter {
     /// Format text according to the profile settings
     /// - Parameter text: The raw transcribed text
     /// - Returns: Formatted text
+    /// - Note: The profile's `prompt` field is currently stored for future use
+    ///         (e.g., AI-based post-processing, additional context for transcription engine)
+    ///         but is not yet used in the formatting pipeline.
     public func format(_ text: String) -> String {
         var result = text
 
@@ -61,7 +64,7 @@ public class TextFormatter {
     }
 
     private func applyCustomDictionary(_ text: String) -> String {
-        var result = text
+        let result = text
 
         // customWords is just an array of strings to preserve/recognize
         // For now, just return the text as-is
@@ -79,7 +82,7 @@ public class TextFormatter {
             return text.replacingOccurrences(of: "\n", with: " ")
         case .paragraph:
             // Replace multiple consecutive line breaks with double line break
-            var result = text.replacingOccurrences(of: "\n\n+", with: "\n\n", options: .regularExpression)
+            let result = text.replacingOccurrences(of: "\n\n+", with: "\n\n", options: .regularExpression)
             // Replace single line breaks within paragraphs with spaces
             return result
         }

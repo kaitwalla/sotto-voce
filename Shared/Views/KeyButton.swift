@@ -41,6 +41,8 @@ class KeyButton: UIView {
     private var labelView: UILabel!
     private var normalBackgroundColor: UIColor!
     private var highlightedBackgroundColor: UIColor!
+    private var iconGradientLayer: CAGradientLayer?
+    private var hasIconColor: Bool = false
 
     // Gestures
     private var tapGesture: UITapGestureRecognizer!
@@ -53,7 +55,11 @@ class KeyButton: UIView {
         output: String,
         frame: CGRect,
         alternates: [String] = [],
-        isModifier: Bool = false
+        isModifier: Bool = false,
+        customBackgroundColor: UIColor? = nil,
+        gradientColors: [UIColor]? = nil,
+        customIconColor: UIColor? = nil,
+        iconGradientColors: [UIColor]? = nil
     ) {
         self.label = label
         self.output = output
@@ -63,6 +69,23 @@ class KeyButton: UIView {
         super.init(frame: frame)
 
         setupUI()
+
+        // Apply icon gradient or solid color to the label (new behavior)
+        if let colors = iconGradientColors, !colors.isEmpty {
+            setupIconGradient(colors: colors)
+            hasIconColor = true
+        } else if let iconColor = customIconColor {
+            labelView.textColor = iconColor
+            hasIconColor = true
+        }
+        // Legacy: Apply gradient or solid color to background (deprecated path)
+        else if let colors = gradientColors, !colors.isEmpty {
+            setupGradientBackground(colors: colors)
+        } else if let customColor = customBackgroundColor {
+            normalBackgroundColor = customColor
+            backgroundColor = customColor
+        }
+
         setupGestures()
         setupAccessibility()
         setupHaptics()
@@ -144,6 +167,79 @@ class KeyButton: UIView {
         }
     }
 
+    private func setupGradientBackground(colors: [UIColor]) {
+        // Create gradient layer for background (legacy path)
+        let gradient = CAGradientLayer()
+        gradient.colors = colors.map { $0.cgColor }
+        gradient.startPoint = CGPoint(x: 0, y: 0.5)
+        gradient.endPoint = CGPoint(x: 1, y: 0.5)
+        gradient.frame = bounds
+        gradient.cornerRadius = 5
+
+        // Insert gradient below everything else
+        layer.insertSublayer(gradient, at: 0)
+
+        // Make background clear so gradient shows through
+        backgroundColor = .clear
+    }
+
+    private func setupIconGradient(colors: [UIColor]) {
+        // Create a gradient layer for the icon/label
+        let gradient = CAGradientLayer()
+        gradient.colors = colors.map { $0.cgColor }
+        gradient.startPoint = CGPoint(x: 0, y: 0.5)
+        gradient.endPoint = CGPoint(x: 1, y: 0.5)
+
+        // We'll apply this as a mask in layoutSubviews once we have proper bounds
+        iconGradientLayer = gradient
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+
+        // Apply gradient to icon label if needed
+        if let gradient = iconGradientLayer, let label = labelView {
+            // Update gradient frame to match label bounds
+            gradient.frame = label.bounds
+
+            // Create a temporary UILabel to render the text as an image
+            let textLayer = CATextLayer()
+            textLayer.string = label.text
+            textLayer.font = label.font
+            textLayer.fontSize = label.font.pointSize
+            textLayer.alignmentMode = .center
+            textLayer.frame = label.bounds
+            textLayer.contentsScale = UIScreen.main.scale
+            textLayer.foregroundColor = UIColor.black.cgColor
+
+            // Render text layer to image
+            UIGraphicsBeginImageContextWithOptions(label.bounds.size, false, UIScreen.main.scale)
+            if let context = UIGraphicsGetCurrentContext() {
+                textLayer.render(in: context)
+                if let textImage = UIGraphicsGetImageFromCurrentImageContext() {
+                    UIGraphicsEndImageContext()
+
+                    // Create mask from text image
+                    let maskLayer = CALayer()
+                    maskLayer.frame = label.bounds
+                    maskLayer.contents = textImage.cgImage
+
+                    // Apply mask to gradient
+                    gradient.mask = maskLayer
+
+                    // Add gradient to label layer (remove old if exists)
+                    label.layer.sublayers?.removeAll(where: { $0 is CAGradientLayer })
+                    label.layer.addSublayer(gradient)
+
+                    // Make label text color clear so gradient shows through
+                    label.textColor = .clear
+                }
+            } else {
+                UIGraphicsEndImageContext()
+            }
+        }
+    }
+
     // MARK: - Gesture Handlers
 
     @objc func handleTap() {
@@ -189,7 +285,10 @@ class KeyButton: UIView {
 
     func setHighlighted(_ highlighted: Bool) {
         UIView.animate(withDuration: 0.1) {
-            self.backgroundColor = highlighted ? self.highlightedBackgroundColor : self.normalBackgroundColor
+            // Only change background color if we're not using icon colors
+            if !self.hasIconColor {
+                self.backgroundColor = highlighted ? self.highlightedBackgroundColor : self.normalBackgroundColor
+            }
             self.transform = highlighted ? CGAffineTransform(scaleX: 0.95, y: 0.95) : .identity
         }
     }

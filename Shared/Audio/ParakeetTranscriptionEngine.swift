@@ -17,6 +17,13 @@ public class ParakeetTranscriptionEngine: TranscriptionEngine {
             }
         }
 
+        var modelVersion: AsrModelVersion {
+            switch self {
+            case .v2: return .v2
+            case .v3: return .v3
+            }
+        }
+
         var supportedLanguages: Set<String> {
             switch self {
             case .v2:
@@ -48,7 +55,7 @@ public class ParakeetTranscriptionEngine: TranscriptionEngine {
     private var asrManager: AsrManager?
     private var models: AsrModels?
 
-    private var accumulatedText: String = ""
+    private var audioBuffers: [AVAudioPCMBuffer] = []
 
     // MARK: - Initialization
 
@@ -75,11 +82,11 @@ public class ParakeetTranscriptionEngine: TranscriptionEngine {
     public func downloadModel(progressHandler: @escaping (Double) -> Void) async throws -> Task<Void, Error> {
         return Task {
             do {
-                let modelVersion: AsrModels.Version = version == .v2 ? .v2 : .v3
-                let models = try await AsrModels.downloadAndLoad(version: modelVersion) { progress in
-                    progressHandler(progress)
-                }
+                let modelVersion = version.modelVersion
+                // Note: FluidAudio 0.12.2 doesn't support progress callbacks
+                let models = try await AsrModels.downloadAndLoad(version: modelVersion)
                 self.models = models
+                progressHandler(1.0) // Report completion
             } catch {
                 throw TranscriptionError.modelDownloadFailed(error.localizedDescription)
             }
@@ -128,7 +135,7 @@ public class ParakeetTranscriptionEngine: TranscriptionEngine {
                 throw TranscriptionError.modelNotLoaded
             }
 
-            let config = AsrManager.Config.default
+            let config = ASRConfig.default
             let manager = AsrManager(config: config)
             try await manager.initialize(models: models)
             self.asrManager = manager
@@ -147,16 +154,9 @@ public class ParakeetTranscriptionEngine: TranscriptionEngine {
             return
         }
 
-        // Clear accumulated state
-        accumulatedText = ""
+        // Clear accumulated buffers
+        audioBuffers = []
         isTranscribing = true
-
-        // Start AsrManager transcription
-        guard let manager = asrManager else {
-            throw TranscriptionError.notInitialized
-        }
-
-        try await manager.startStreaming()
     }
 
     public func processAudio(_ audioBuffer: AVAudioPCMBuffer) async throws {
@@ -164,27 +164,11 @@ public class ParakeetTranscriptionEngine: TranscriptionEngine {
             throw TranscriptionError.audioProcessingFailed("Not currently transcribing")
         }
 
-        guard let manager = asrManager else {
-            throw TranscriptionError.notInitialized
-        }
+        // Accumulate audio buffers for final transcription
+        audioBuffers.append(audioBuffer)
 
-        // Convert buffer to samples format expected by FluidAudio
-        let samples = convertBufferToSamples(audioBuffer)
-
-        // Process audio and get partial results
-        let result = try await manager.processAudio(samples)
-
-        if let text = result.text, !text.isEmpty {
-            // Report partial result
-            let transcriptionResult = TranscriptionResult(
-                text: text,
-                isFinal: false,
-                confidence: result.confidence,
-                language: currentLanguage
-            )
-            onPartialResult?(transcriptionResult)
-            accumulatedText = text
-        }
+        // For real-time partial results, we could transcribe the accumulated audio so far
+        // but this would be expensive. For now, we'll only transcribe on stop.
     }
 
     public func stopTranscribing() async throws -> TranscriptionResult {
@@ -196,34 +180,33 @@ public class ParakeetTranscriptionEngine: TranscriptionEngine {
             throw TranscriptionError.notInitialized
         }
 
-        let finalResult = try await manager.finalize()
+        // Concatenate all accumulated buffers into one
+        let combinedBuffer = concatenateBuffers(audioBuffers)
+
+        // Transcribe the complete audio
+        let asrResult: ASRResult
+        do {
+            asrResult = try await manager.transcribe(combinedBuffer, source: .microphone)
+        } catch {
+            throw TranscriptionError.audioProcessingFailed(error.localizedDescription)
+        }
 
         let result = TranscriptionResult(
-            text: finalResult.text ?? accumulatedText,
+            text: asrResult.text,
             isFinal: true,
-            confidence: finalResult.confidence,
+            confidence: Double(asrResult.confidence),
             language: currentLanguage
         )
 
         onFinalResult?(result)
         isTranscribing = false
+        audioBuffers = []
 
         return result
     }
 
     public func cancelTranscription() {
-        // Stop the AsrManager if transcribing
-        if isTranscribing, let manager = asrManager {
-            Task {
-                do {
-                    _ = try await manager.finalize()
-                } catch {
-                    // Ignore errors during cancellation
-                }
-            }
-        }
-
-        accumulatedText = ""
+        audioBuffers = []
         isTranscribing = false
     }
 
@@ -235,20 +218,39 @@ public class ParakeetTranscriptionEngine: TranscriptionEngine {
 
     // MARK: - Private Methods
 
-    private func convertBufferToSamples(_ buffer: AVAudioPCMBuffer) -> [Float] {
-        // FluidAudio expects normalized Float samples
-        guard let channelData = buffer.floatChannelData else {
-            return []
+    private func concatenateBuffers(_ buffers: [AVAudioPCMBuffer]) -> AVAudioPCMBuffer {
+        guard !buffers.isEmpty else {
+            // Return empty buffer with the expected format
+            let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false)!
+            return AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 0)!
         }
 
-        let channelDataValue = channelData.pointee
-        let channelDataValueArray = stride(
-            from: 0,
-            to: Int(buffer.frameLength),
-            by: buffer.stride
-        ).map { channelDataValue[$0] }
+        let format = buffers[0].format
+        let totalFrames = buffers.reduce(0) { $0 + $1.frameLength }
 
-        return channelDataValueArray
+        guard let combinedBuffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(totalFrames)) else {
+            // Fallback to first buffer
+            return buffers[0]
+        }
+
+        var offset: AVAudioFrameCount = 0
+        for buffer in buffers {
+            let frameCount = buffer.frameLength
+
+            if let src = buffer.floatChannelData,
+               let dst = combinedBuffer.floatChannelData {
+                for channel in 0..<Int(format.channelCount) {
+                    memcpy(dst[channel].advanced(by: Int(offset)),
+                          src[channel],
+                          Int(frameCount) * MemoryLayout<Float>.size)
+                }
+            }
+
+            offset += frameCount
+        }
+
+        combinedBuffer.frameLength = AVAudioFrameCount(totalFrames)
+        return combinedBuffer
     }
 }
 

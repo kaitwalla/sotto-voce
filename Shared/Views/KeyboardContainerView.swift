@@ -360,6 +360,9 @@ class KeyboardContainerView: UIView {
         case .globe:
             // Trigger keyboard switcher
             keyboardViewController?.advanceToNextInputMode()
+
+        case .microphone:
+            handleMicrophoneButton()
         }
     }
 
@@ -367,6 +370,65 @@ class KeyboardContainerView: UIView {
 
     private func dismissKeyboard() {
         keyboardViewController?.dismissKeyboard()
+    }
+
+    // MARK: - Recording (Phase 4)
+
+    private var recordingView: RecordingView?
+
+    private func handleMicrophoneButton() {
+        // Show recording view directly
+        showRecordingView()
+    }
+
+    private func showRecordingView() {
+        // Create recording view if it doesn't exist
+        if recordingView == nil {
+            let recording = RecordingView(frame: bounds)
+            recording.translatesAutoresizingMaskIntoConstraints = false
+
+            // Set up callbacks
+            recording.onCancel = { [weak self] in
+                self?.hideRecordingView()
+            }
+
+            recording.onComplete = { [weak self] transcribedText in
+                self?.insertTranscribedText(transcribedText)
+                self?.hideRecordingView()
+            }
+
+            recordingView = recording
+        }
+
+        // Add recording view
+        if let recordingView = recordingView {
+            addSubview(recordingView)
+
+            NSLayoutConstraint.activate([
+                recordingView.leadingAnchor.constraint(equalTo: leadingAnchor),
+                recordingView.trailingAnchor.constraint(equalTo: trailingAnchor),
+                recordingView.topAnchor.constraint(equalTo: topAnchor),
+                recordingView.bottomAnchor.constraint(equalTo: bottomAnchor)
+            ])
+
+            // Start recording
+            Task {
+                do {
+                    try await recordingView.startRecording()
+                } catch {
+                    print("Failed to start recording: \(error)")
+                    hideRecordingView()
+                }
+            }
+        }
+    }
+
+    private func hideRecordingView() {
+        recordingView?.removeFromSuperview()
+    }
+
+    private func insertTranscribedText(_ text: String) {
+        textDocumentProxy?.insertText(text)
     }
 
 }

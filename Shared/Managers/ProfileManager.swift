@@ -1,7 +1,10 @@
 import Foundation
 
 /// Manages transcription profiles with shared UserDefaults for access across app and keyboard extension
-class ProfileManager {
+public class ProfileManager {
+    /// Shared singleton instance
+    public static let shared = ProfileManager()
+
     private let userDefaults: UserDefaults
     private let profilesKey = SharedConstants.Keys.profiles
     private let activeProfileIDKey = SharedConstants.Keys.activeProfileID
@@ -11,7 +14,7 @@ class ProfileManager {
     private let cacheQueue = DispatchQueue(label: "com.sottovocce.profilemanager.cache", attributes: .concurrent)
 
     /// Initialize with a specific UserDefaults suite name (useful for testing)
-    init(suiteName: String? = SharedConstants.appGroupIdentifier) {
+    public init(suiteName: String? = SharedConstants.appGroupIdentifier) {
         if let suiteName = suiteName,
            let defaults = UserDefaults(suiteName: suiteName) {
             self.userDefaults = defaults
@@ -23,7 +26,7 @@ class ProfileManager {
     // MARK: - Load/Save
 
     /// Loads all saved profiles from UserDefaults (with caching)
-    func loadProfiles() -> [TranscriptionProfile] {
+    public func loadProfiles() -> [TranscriptionProfile] {
         return cacheQueue.sync {
             // Return cached profiles if available
             if let cached = cachedProfiles {
@@ -74,7 +77,7 @@ class ProfileManager {
     // MARK: - Active Profile
 
     /// Gets the currently active profile, or returns default if none set
-    func getActiveProfile() -> TranscriptionProfile {
+    public func getActiveProfile() -> TranscriptionProfile {
         guard let activeIDString = userDefaults.string(forKey: activeProfileIDKey),
               let activeID = UUID(uuidString: activeIDString),
               let profile = getProfile(by: activeID) else {
@@ -85,7 +88,7 @@ class ProfileManager {
     }
 
     /// Sets the active profile
-    func setActiveProfile(_ profile: TranscriptionProfile) {
+    public func setActiveProfile(_ profile: TranscriptionProfile) {
         userDefaults.set(profile.id.uuidString, forKey: activeProfileIDKey)
     }
 

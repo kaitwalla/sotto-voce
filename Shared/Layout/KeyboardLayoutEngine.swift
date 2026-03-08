@@ -20,6 +20,7 @@ struct KeyLayoutInfo {
         case returnKey
         case numberToggle
         case globe
+        case microphone
     }
 }
 
@@ -423,7 +424,7 @@ class KeyboardLayoutEngine {
                 output: "",
                 frame: CGRect(x: currentX, y: yPosition, width: micKeyWidth, height: keyHeight),
                 isModifier: false,
-                keyType: .character  // Will be special type in Phase 3
+                keyType: .special(.microphone)
             ))
             currentX += micKeyWidth + LayoutConstants.keySpacing
         }

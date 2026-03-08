@@ -1,13 +1,13 @@
 import Foundation
 
 /// Represents a text replacement rule
-struct TextReplacement: Codable, Identifiable, Equatable {
-    var id: UUID
-    var pattern: String
-    var replacement: String
-    var isRegex: Bool
+public struct TextReplacement: Codable, Identifiable, Equatable {
+    public var id: UUID
+    public var pattern: String
+    public var replacement: String
+    public var isRegex: Bool
 
-    init(
+    public init(
         id: UUID = UUID(),
         pattern: String,
         replacement: String,
@@ -20,7 +20,7 @@ struct TextReplacement: Codable, Identifiable, Equatable {
     }
 
     /// Validates that the replacement rule is valid
-    var isValid: Bool {
+    public var isValid: Bool {
         // Pattern must not be empty (trim whitespace first)
         let trimmedPattern = pattern.trimmingCharacters(in: .whitespaces)
         guard !trimmedPattern.isEmpty else { return false }

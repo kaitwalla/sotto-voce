@@ -23,6 +23,23 @@
 		A362EC152F5CCCC9006CB86B /* FluidAudioEspeak in Frameworks */ = {isa = PBXBuildFile; productRef = A362EC142F5CCCC9006CB86B /* FluidAudioEspeak */; };
 		A362EC182F5CCD4B006CB86B /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = A362EC172F5CCD4B006CB86B /* FluidAudio */; };
 		A362EC1A2F5CCD4B006CB86B /* FluidAudioEspeak in Frameworks */ = {isa = PBXBuildFile; productRef = A362EC192F5CCD4B006CB86B /* FluidAudioEspeak */; };
+		A362EC322F5CF2C2006CB86B /* SessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC312F5CF2C2006CB86B /* SessionManager.swift */; };
+		A362EC332F5CF2C2006CB86B /* SessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC312F5CF2C2006CB86B /* SessionManager.swift */; };
+		A362EC352F5CF2D2006CB86B /* RecordingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC342F5CF2D2006CB86B /* RecordingView.swift */; };
+		A362EC362F5CF2D2006CB86B /* RecordingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC342F5CF2D2006CB86B /* RecordingView.swift */; };
+		A362EC382F5CF2F2006CB86B /* KeyboardLayoutEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC372F5CF2F2006CB86B /* KeyboardLayoutEngineTests.swift */; };
+		A362EC552F5CF638006CB86B /* ParakeetTranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC522F5CF638006CB86B /* ParakeetTranscriptionEngine.swift */; };
+		A362EC562F5CF638006CB86B /* TranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC542F5CF638006CB86B /* TranscriptionEngine.swift */; };
+		A362EC572F5CF638006CB86B /* AudioSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC512F5CF638006CB86B /* AudioSessionManager.swift */; };
+		A362EC582F5CF638006CB86B /* TextFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC532F5CF638006CB86B /* TextFormatter.swift */; };
+		A362EC592F5CF638006CB86B /* AppleSpeechTranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC4F2F5CF638006CB86B /* AppleSpeechTranscriptionEngine.swift */; };
+		A362EC5A2F5CF638006CB86B /* AudioInputHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC502F5CF638006CB86B /* AudioInputHandler.swift */; };
+		A362EC5B2F5CF638006CB86B /* ParakeetTranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC522F5CF638006CB86B /* ParakeetTranscriptionEngine.swift */; };
+		A362EC5C2F5CF638006CB86B /* TranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC542F5CF638006CB86B /* TranscriptionEngine.swift */; };
+		A362EC5D2F5CF638006CB86B /* AudioSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC512F5CF638006CB86B /* AudioSessionManager.swift */; };
+		A362EC5E2F5CF638006CB86B /* TextFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC532F5CF638006CB86B /* TextFormatter.swift */; };
+		A362EC5F2F5CF638006CB86B /* AppleSpeechTranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC4F2F5CF638006CB86B /* AppleSpeechTranscriptionEngine.swift */; };
+		A362EC602F5CF638006CB86B /* AudioInputHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A362EC502F5CF638006CB86B /* AudioInputHandler.swift */; };
 		AA0000010000000000000001 /* SottoVoceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000020000000000000001 /* SottoVoceApp.swift */; };
 		AA0000030000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000040000000000000001 /* ContentView.swift */; };
 		AA0000050000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000060000000000000001 /* Assets.xcassets */; };
@@ -81,6 +98,15 @@
 		A362EBEC2F5CC866006CB86B /* AudioSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioSessionManager.swift; path = Shared/Audio/AudioSessionManager.swift; sourceTree = "<group>"; };
 		A362EBED2F5CC866006CB86B /* TranscriptionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TranscriptionEngine.swift; path = Shared/Audio/TranscriptionEngine.swift; sourceTree = "<group>"; };
 		A362EBF62F5CC8AC006CB86B /* SottoVoceTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SottoVoceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A362EC312F5CF2C2006CB86B /* SessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SessionManager.swift; path = Shared/Managers/SessionManager.swift; sourceTree = "<group>"; };
+		A362EC342F5CF2D2006CB86B /* RecordingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecordingView.swift; path = Shared/Views/RecordingView.swift; sourceTree = "<group>"; };
+		A362EC372F5CF2F2006CB86B /* KeyboardLayoutEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KeyboardLayoutEngineTests.swift; path = SottoVoceTests/KeyboardLayoutEngineTests.swift; sourceTree = "<group>"; };
+		A362EC4F2F5CF638006CB86B /* AppleSpeechTranscriptionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppleSpeechTranscriptionEngine.swift; path = Audio/AppleSpeechTranscriptionEngine.swift; sourceTree = "<group>"; };
+		A362EC502F5CF638006CB86B /* AudioInputHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioInputHandler.swift; path = Audio/AudioInputHandler.swift; sourceTree = "<group>"; };
+		A362EC512F5CF638006CB86B /* AudioSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioSessionManager.swift; path = Audio/AudioSessionManager.swift; sourceTree = "<group>"; };
+		A362EC522F5CF638006CB86B /* ParakeetTranscriptionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ParakeetTranscriptionEngine.swift; path = Audio/ParakeetTranscriptionEngine.swift; sourceTree = "<group>"; };
+		A362EC532F5CF638006CB86B /* TextFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TextFormatter.swift; path = Audio/TextFormatter.swift; sourceTree = "<group>"; };
+		A362EC542F5CF638006CB86B /* TranscriptionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TranscriptionEngine.swift; path = Audio/TranscriptionEngine.swift; sourceTree = "<group>"; };
 		AA0000020000000000000001 /* SottoVoceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SottoVoceApp.swift; sourceTree = "<group>"; };
 		AA0000040000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		AA0000060000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -145,6 +171,9 @@
 				A362EBF72F5CC8AC006CB86B /* SottoVoceTests */,
 				A362EC162F5CCD4B006CB86B /* Frameworks */,
 				AA0000280000000000000001 /* Products */,
+				A362EC312F5CF2C2006CB86B /* SessionManager.swift */,
+				A362EC342F5CF2D2006CB86B /* RecordingView.swift */,
+				A362EC372F5CF2F2006CB86B /* KeyboardLayoutEngineTests.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -173,6 +202,12 @@
 		AA0000270000000000000001 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				A362EC4F2F5CF638006CB86B /* AppleSpeechTranscriptionEngine.swift */,
+				A362EC502F5CF638006CB86B /* AudioInputHandler.swift */,
+				A362EC512F5CF638006CB86B /* AudioSessionManager.swift */,
+				A362EC522F5CF638006CB86B /* ParakeetTranscriptionEngine.swift */,
+				A362EC532F5CF638006CB86B /* TextFormatter.swift */,
+				A362EC542F5CF638006CB86B /* TranscriptionEngine.swift */,
 				AA0000120000000000000001 /* SharedConstants.swift */,
 				630E4013979032DC00A72603 /* KeyboardLayoutEngine.swift */,
 				8645439CB9072060D1841C8B /* KeyboardContainerView.swift */,
@@ -332,6 +367,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A362EC382F5CF2F2006CB86B /* KeyboardLayoutEngineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -341,14 +377,22 @@
 			files = (
 				AA0000070000000000000001 /* KeyboardViewController.swift in Sources */,
 				AA0000130000000000000001 /* SharedConstants.swift in Sources */,
+				A362EC332F5CF2C2006CB86B /* SessionManager.swift in Sources */,
 				0D01470CAC230F99BBD93148 /* KeyboardLayoutEngine.swift in Sources */,
 				FFB34253B2237E3DFE4A0131 /* KeyboardContainerView.swift in Sources */,
 				5D234BC9935A7033408C5FE9 /* KeyButton.swift in Sources */,
 				A362EBEE2F5CC866006CB86B /* AudioSessionManager.swift in Sources */,
 				A362EBEF2F5CC866006CB86B /* TranscriptionEngine.swift in Sources */,
+				A362EC552F5CF638006CB86B /* ParakeetTranscriptionEngine.swift in Sources */,
+				A362EC562F5CF638006CB86B /* TranscriptionEngine.swift in Sources */,
+				A362EC572F5CF638006CB86B /* AudioSessionManager.swift in Sources */,
+				A362EC582F5CF638006CB86B /* TextFormatter.swift in Sources */,
+				A362EC592F5CF638006CB86B /* AppleSpeechTranscriptionEngine.swift in Sources */,
+				A362EC5A2F5CF638006CB86B /* AudioInputHandler.swift in Sources */,
 				5C4245269B5CF973C97BD67F /* ProfileManager.swift in Sources */,
 				FF98414EA2F9D34035DFA585 /* KeyboardLayout.swift in Sources */,
 				0325473DA089A5259E52AC93 /* TextReplacement.swift in Sources */,
+				A362EC362F5CF2D2006CB86B /* RecordingView.swift in Sources */,
 				F101449AAFF6BDFB2B72C652 /* TranscriptionProfile.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -361,12 +405,20 @@
 				AA0000030000000000000001 /* ContentView.swift in Sources */,
 				AA0000110000000000000001 /* SharedConstants.swift in Sources */,
 				A362EBF02F5CC866006CB86B /* AudioSessionManager.swift in Sources */,
+				A362EC5B2F5CF638006CB86B /* ParakeetTranscriptionEngine.swift in Sources */,
+				A362EC5C2F5CF638006CB86B /* TranscriptionEngine.swift in Sources */,
+				A362EC5D2F5CF638006CB86B /* AudioSessionManager.swift in Sources */,
+				A362EC5E2F5CF638006CB86B /* TextFormatter.swift in Sources */,
+				A362EC5F2F5CF638006CB86B /* AppleSpeechTranscriptionEngine.swift in Sources */,
+				A362EC602F5CF638006CB86B /* AudioInputHandler.swift in Sources */,
 				A362EBF12F5CC866006CB86B /* TranscriptionEngine.swift in Sources */,
 				0B1F44169390BA552A03A758 /* KeyboardLayoutEngine.swift in Sources */,
+				A362EC322F5CF2C2006CB86B /* SessionManager.swift in Sources */,
 				AC814E9288A3308751A6CA17 /* KeyboardContainerView.swift in Sources */,
 				D668440CA05DF031C4A3955A /* KeyButton.swift in Sources */,
 				F017484E98B0379D6865AF13 /* ProfileManager.swift in Sources */,
 				557344BC9DBD3A1E568369E0 /* KeyboardLayout.swift in Sources */,
+				A362EC352F5CF2D2006CB86B /* RecordingView.swift in Sources */,
 				BB64497EAACDB3E5D20F23D2 /* TextReplacement.swift in Sources */,
 				09854CFCBA9E01B7798D7F9E /* TranscriptionProfile.swift in Sources */,
 				8FE34A3E82386F84A62387AE /* SettingsView.swift in Sources */,

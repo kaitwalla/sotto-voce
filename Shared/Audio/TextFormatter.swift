@@ -27,7 +27,7 @@ public class TextFormatter {
         result = applyCapitalization(result)
 
         // Step 5: Apply code formatting (if enabled)
-        if profile.enableCodeFormatting {
+        if profile.codeFormatting {
             result = applyCodeFormatting(result)
         }
 
@@ -39,7 +39,7 @@ public class TextFormatter {
     private func applyTextReplacements(_ text: String) -> String {
         var result = text
 
-        for replacement in profile.textReplacements where replacement.isEnabled {
+        for replacement in profile.textReplacements {
             if replacement.isRegex {
                 // Apply regex replacement
                 if let regex = try? NSRegularExpression(pattern: replacement.pattern, options: []) {
@@ -63,34 +63,22 @@ public class TextFormatter {
     private func applyCustomDictionary(_ text: String) -> String {
         var result = text
 
-        // Sort keys by length (longest first) to handle overlapping keys consistently
-        let sortedEntries = profile.customDictionary.sorted { $0.key.count > $1.key.count }
-
-        for (key, value) in sortedEntries {
-            // Use word boundary regex for more accurate replacements
-            let pattern = "\\b\(NSRegularExpression.escapedPattern(for: key))\\b"
-            if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) {
-                let range = NSRange(result.startIndex..., in: result)
-                result = regex.stringByReplacingMatches(
-                    in: result,
-                    options: [],
-                    range: range,
-                    withTemplate: NSRegularExpression.escapedTemplate(for: value)
-                )
-            }
-        }
+        // customWords is just an array of strings to preserve/recognize
+        // For now, just return the text as-is
+        // In a real implementation, you might use this to prevent
+        // auto-correction of specific technical terms
 
         return result
     }
 
     private func applyLineBreakHandling(_ text: String) -> String {
-        switch profile.lineBreakHandling {
+        switch profile.lineBreakStyle {
         case .preserve:
             return text
         case .remove:
             return text.replacingOccurrences(of: "\n", with: " ")
-        case .normalize:
-            // Replace multiple consecutive line breaks with a single one
+        case .paragraph:
+            // Replace multiple consecutive line breaks with double line break
             var result = text.replacingOccurrences(of: "\n\n+", with: "\n\n", options: .regularExpression)
             // Replace single line breaks within paragraphs with spaces
             return result
@@ -98,7 +86,7 @@ public class TextFormatter {
     }
 
     private func applyCapitalization(_ text: String) -> String {
-        switch profile.capitalization {
+        switch profile.capitalizationStyle {
         case .none:
             return text
         case .lowercase:
@@ -107,7 +95,7 @@ public class TextFormatter {
             return text.uppercased()
         case .sentences:
             return capitalizeSentences(text)
-        case .titleCase:
+        case .allWords:
             return text.capitalized
         }
     }

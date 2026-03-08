@@ -21,6 +21,7 @@ public class AppleSpeechTranscriptionEngine: TranscriptionEngine {
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
     private var currentLanguage: String?
+    private var lastTranscription: String = ""
 
     // MARK: - Initialization
 
@@ -77,6 +78,9 @@ public class AppleSpeechTranscriptionEngine: TranscriptionEngine {
             return
         }
 
+        // Reset last transcription
+        lastTranscription = ""
+
         // Create recognition request
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
@@ -102,8 +106,11 @@ public class AppleSpeechTranscriptionEngine: TranscriptionEngine {
             }
 
             if let result = result {
+                let transcribedText = result.bestTranscription.formattedString
+                self.lastTranscription = transcribedText // Store for later retrieval
+
                 let transcriptionResult = TranscriptionResult(
-                    text: result.bestTranscription.formattedString,
+                    text: transcribedText,
                     isFinal: result.isFinal,
                     confidence: self.averageConfidence(from: result.bestTranscription),
                     language: self.currentLanguage
@@ -143,11 +150,8 @@ public class AppleSpeechTranscriptionEngine: TranscriptionEngine {
         // Wait a bit for final results
         try? await Task.sleep(nanoseconds: 100_000_000) // 100ms
 
-        // Get the final text
-        var finalText = ""
-        if let task = recognitionTask, let result = task.result {
-            finalText = result.bestTranscription.formattedString
-        }
+        // Get the final text from the last received transcription
+        let finalText = lastTranscription
 
         // Clean up
         recognitionTask?.cancel()

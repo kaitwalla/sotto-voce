@@ -57,3 +57,6 @@ fastlane/test_output
 *.bak
 *.pbxproj.backup
 *.pbxproj.bak
+*.py
+add_*.py
+fix_*.py

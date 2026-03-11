@@ -65,6 +65,40 @@ class KeyboardLayoutEngine {
 
     // MARK: - Public Methods
 
+    /// Generates hardware keyboard layout (only smart keys with escape and mic first)
+    func generateHardwareKeyboardLayout(
+        containerSize: CGSize,
+        traitCollection: UITraitCollection,
+        isFloating: Bool = false,
+        dictationEnabled: Bool = false
+    ) -> KeyboardLayoutInfo {
+
+        let isIPad = traitCollection.horizontalSizeClass == .regular
+        let keyHeight = isIPad ? LayoutConstants.ipadKeyHeight : LayoutConstants.standardKeyHeight
+
+        // Calculate available space
+        let availableWidth = containerSize.width - (LayoutConstants.horizontalMargin * 2)
+
+        var rows: [KeyRowLayout] = []
+        let currentY = LayoutConstants.verticalMargin
+
+        // Only smart keys row with escape and mic first
+        let smartKeysRow = generateHardwareSmartKeysRow(
+            availableWidth: availableWidth,
+            yPosition: currentY,
+            keyHeight: keyHeight,
+            isFloating: isFloating,
+            containerWidth: containerSize.width,
+            dictationEnabled: dictationEnabled
+        )
+        rows.append(smartKeysRow)
+
+        return KeyboardLayoutInfo(
+            rows: rows,
+            totalSize: containerSize
+        )
+    }
+
     /// Generates complete keyboard layout for given constraints
     func generateLayout(
         containerSize: CGSize,
@@ -136,6 +170,93 @@ class KeyboardLayoutEngine {
     }
 
     // MARK: - Row Generation
+
+    private func generateHardwareSmartKeysRow(
+        availableWidth: CGFloat,
+        yPosition: CGFloat,
+        keyHeight: CGFloat,
+        isFloating: Bool,
+        containerWidth: CGFloat,
+        dictationEnabled: Bool
+    ) -> KeyRowLayout {
+
+        // Get default smart keys
+        let allSmartKeys = KeyboardLayout.default.smartKeys
+
+        // Use fixed width for each key since row is scrollable
+        let keyWidth: CGFloat = 37  // Compact width for smart keys
+        let smartKeyHeight = keyHeight * 0.85  // Slightly shorter than standard keys
+
+        var keys: [KeyLayoutInfo] = []
+        var currentX = LayoutConstants.horizontalMargin
+
+        // First, add escape key if not already in smart keys
+        let hasEscape = allSmartKeys.contains { $0.label == "⎋" }
+        if !hasEscape {
+            let frame = CGRect(
+                x: currentX,
+                y: yPosition,
+                width: keyWidth,
+                height: smartKeyHeight
+            )
+            keys.append(KeyLayoutInfo(
+                label: "⎋",
+                output: "\u{001B}",
+                frame: frame,
+                isModifier: false,
+                keyType: .character
+            ))
+            currentX += keyWidth + LayoutConstants.keySpacing
+        }
+
+        // Add microphone key if dictation is enabled
+        if dictationEnabled {
+            let micWidth: CGFloat = 40
+            let frame = CGRect(
+                x: currentX,
+                y: yPosition,
+                width: micWidth,
+                height: smartKeyHeight
+            )
+            keys.append(KeyLayoutInfo(
+                label: "⦿",
+                output: "",
+                frame: frame,
+                isModifier: false,
+                keyType: .special(.microphone)
+            ))
+            currentX += micWidth + LayoutConstants.keySpacing
+        }
+
+        // Add all smart keys
+        for smartKey in allSmartKeys {
+            let frame = CGRect(
+                x: currentX,
+                y: yPosition,
+                width: keyWidth,
+                height: smartKeyHeight
+            )
+
+            keys.append(KeyLayoutInfo(
+                label: smartKey.label,
+                output: smartKey.output,
+                frame: frame,
+                isModifier: smartKey.isModifier,
+                keyType: .character
+            ))
+
+            currentX += keyWidth + LayoutConstants.keySpacing
+        }
+
+        let rowFrame = CGRect(
+            x: LayoutConstants.horizontalMargin,
+            y: yPosition,
+            width: availableWidth,
+            height: smartKeyHeight
+        )
+
+        return KeyRowLayout(keys: keys, frame: rowFrame)
+    }
 
     private func generateSmartKeysRow(
         availableWidth: CGFloat,

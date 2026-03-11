@@ -9,27 +9,23 @@ import Foundation
 import AVFoundation
 
 /// Singleton service that preloads transcription models in the background
-@MainActor
 class ModelPreloader {
     static let shared = ModelPreloader()
 
     private var preloadTask: Task<Void, Never>?
-    private var cachedEngine: ParakeetTranscriptionEngine?
+    @MainActor private var cachedEngine: ParakeetTranscriptionEngine?
 
     private init() {}
 
     /// Start preloading the model in the background
     /// This should be called as early as possible (app/keyboard launch)
     func startPreloading() {
-        // Check if already preloading or preloaded
-        if preloadTask != nil || cachedEngine != nil {
-            NSLog("🚀 Model already preloading or preloaded")
+        // Check if already preloading
+        if preloadTask != nil {
             return
         }
 
-        NSLog("🚀 Starting background model preload...")
-
-        preloadTask = Task.detached(priority: .utility) {
+        preloadTask = Task.detached(priority: .utility) { [weak self] in
             do {
                 // Get user's preferred model version from settings
                 let defaults = UserDefaults(suiteName: SharedConstants.appGroupIdentifier)
@@ -38,7 +34,6 @@ class ModelPreloader {
 
                 // Only preload if user has Parakeet selected
                 guard backendPreference == "parakeet" else {
-                    NSLog("🚀 User has Apple Speech selected, skipping Parakeet preload")
                     return
                 }
 
@@ -47,38 +42,32 @@ class ModelPreloader {
 
                 // Check if model is downloaded first
                 guard engine.isModelDownloaded() else {
-                    NSLog("🚀 Model not downloaded yet, skipping preload")
                     return
                 }
-
-                NSLog("🚀 Loading models into memory...")
-                let startTime = Date()
 
                 // Load models from disk (this is the slow part)
                 try await engine.loadModelsFromDisk()
 
-                let loadTime = Date().timeIntervalSince(startTime)
-                NSLog("🚀 ✅ Models preloaded successfully in \(String(format: "%.2f", loadTime))s")
-
-                // Cache the engine with loaded models
-                self.cachedEngine = engine
+                // Cache the engine with loaded models - must update on MainActor
+                await MainActor.run { [weak self] in
+                    self?.cachedEngine = engine
+                }
 
             } catch {
-                NSLog("🚀 ❌ Model preload failed: \(error.localizedDescription)")
+                // Silently fail - engine will be created on-demand if needed
             }
         }
     }
 
     /// Get a preloaded engine if available, or create a new one
     /// - Returns: TranscriptionEngine instance (may or may not have models preloaded)
+    @MainActor
     func getEngine(version: ParakeetTranscriptionEngine.ParakeetVersion) -> ParakeetTranscriptionEngine {
         if let cached = cachedEngine {
-            NSLog("🚀 ✅ Returning preloaded engine")
             // Clear the cache so it's only used once
             cachedEngine = nil
             return cached
         } else {
-            NSLog("🚀 ⚠️  No preloaded engine available, creating new one")
             return ParakeetTranscriptionEngine(version: version)
         }
     }
@@ -90,6 +79,7 @@ class ModelPreloader {
     }
 
     /// Clear the cached engine
+    @MainActor
     func clearCache() {
         cachedEngine = nil
     }

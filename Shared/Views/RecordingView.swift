@@ -34,6 +34,7 @@ class RecordingView: UIView {
     private let audioInputHandler = AudioInputHandler()
     private var transcriptionEngine: TranscriptionEngine?
     private var textFormatter: TextFormatter?
+    private var activeProfile: TranscriptionProfile?
 
     // UI Components
     private let waveformView: UIView = {
@@ -123,11 +124,39 @@ class RecordingView: UIView {
     // MARK: - UI Setup
 
     private func setupUI() {
-        // Standard iOS keyboard blur background
-        let blurEffect = UIBlurEffect(style: .systemChromeMaterial)
+        // Match keyboard blur effect (Liquid Glass on iOS 26+)
+        let reduceTransparency = UIAccessibility.isReduceTransparencyEnabled
+
+        let blurEffect: UIBlurEffect
+        if #available(iOS 26.0, *) {
+            if reduceTransparency {
+                // Use thicker material when Reduce Liquid Glass is enabled
+                blurEffect = UIBlurEffect(style: .systemThickMaterial)
+            } else {
+                // Use Liquid Glass material for iOS 26+
+                blurEffect = UIBlurEffect(style: .systemUltraThinMaterial)
+            }
+        } else if #available(iOS 13.0, *) {
+            blurEffect = UIBlurEffect(style: reduceTransparency ? .systemMaterial : .systemChromeMaterial)
+        } else {
+            blurEffect = UIBlurEffect(style: .extraLight)
+        }
+
         let blurView = UIVisualEffectView(effect: blurEffect)
         blurView.frame = bounds
         blurView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+
+        // Apply Liquid Glass opacity matching keyboard
+        if #available(iOS 26.0, *) {
+            if reduceTransparency {
+                // Higher opacity (more opaque) when accessibility setting is on
+                blurView.alpha = traitCollection.userInterfaceStyle == .dark ? 0.85 : 0.90
+            } else {
+                // Standard Liquid Glass opacity
+                blurView.alpha = traitCollection.userInterfaceStyle == .dark ? 0.20 : 0.30
+            }
+        }
+
         addSubview(blurView)
 
         // Add all UI elements on top of blur
@@ -198,7 +227,6 @@ class RecordingView: UIView {
         // Stop all animation timers
         waveformTimers.forEach { $0.invalidate() }
         waveformTimers.removeAll()
-        NSLog("🌊 Waveform animation stopped")
     }
 
     private func startWaveformAnimation() {
@@ -270,7 +298,6 @@ class RecordingView: UIView {
     private func updateWaveformWithAudio(_ buffer: AVAudioPCMBuffer) {
         // Calculate RMS amplitude from audio buffer
         guard let channelData = buffer.floatChannelData?[0] else {
-            NSLog("🌊 ❌ floatChannelData is nil - buffer format might not be Float32")
             return
         }
         let frameLength = Int(buffer.frameLength)
@@ -284,7 +311,6 @@ class RecordingView: UIView {
         // Log every 30 updates (~1 second) to avoid spam
         waveformUpdateCount += 1
         if waveformUpdateCount % 30 == 0 {
-            NSLog("🌊 RMS: \(rms), frameLength: \(frameLength)")
         }
 
         // Smooth the amplitude changes
@@ -295,7 +321,6 @@ class RecordingView: UIView {
 
             // Log current amplitude every 30 updates
             if self.waveformUpdateCount % 30 == 0 {
-                NSLog("🌊 currentAmplitude: \(self.currentAmplitude)")
             }
         }
     }
@@ -315,21 +340,18 @@ class RecordingView: UIView {
 
     /// Start recording
     func startRecording() async throws {
-        NSLog("🎙️ startRecording() called - THIS IS THE NEW BUILD")
 
         // Check microphone permission
         let hasPerm = audioSessionManager.hasMicrophonePermission()
-        NSLog("🎙️ hasMicrophonePermission: \(hasPerm)")
 
         guard hasPerm else {
-            NSLog("🎙️ Permission denied - throwing error")
             throw TranscriptionError.permissionDenied
         }
 
-        NSLog("🎙️ Permission granted - continuing")
 
         // Load active profile
         let profile = ProfileManager.shared.getActiveProfile()
+        activeProfile = profile
         textFormatter = TextFormatter(profile: profile)
         profileButton.setTitle(profile.name, for: .normal)
 
@@ -350,8 +372,9 @@ class RecordingView: UIView {
         transcriptionEngine = engine
 
         // Set up callbacks
-        engine.onPartialResult = { [weak self] result in
+        engine.onPartialResult = { [weak self] _ in
             // Partial results shown via waveform animation
+            _ = self // Suppress warning about unused self
         }
 
         engine.onFinalResult = { [weak self] result in
@@ -368,11 +391,8 @@ class RecordingView: UIView {
 
         // Initialize engine
         do {
-            NSLog("🎙️ About to initialize \(backendPreference) engine (version: \(parakeetVersion))")
             try await engine.initialize(language: "en-US")
-            NSLog("🎙️ Engine initialized successfully")
         } catch {
-            NSLog("🎙️ ❌ Engine initialization failed: \(error)")
             throw error
         }
 
@@ -381,11 +401,8 @@ class RecordingView: UIView {
 
         // Start transcription
         do {
-            NSLog("🎙️ Starting transcription...")
             try await engine.startTranscribing()
-            NSLog("🎙️ Transcription started successfully")
         } catch {
-            NSLog("🎙️ ❌ Failed to start transcription: \(error)")
             throw error
         }
 
@@ -400,11 +417,8 @@ class RecordingView: UIView {
 
         // Start audio input
         do {
-            NSLog("🎙️ Starting audio input...")
             try audioInputHandler.startRecording()
-            NSLog("🎙️ Audio input started successfully")
         } catch {
-            NSLog("🎙️ ❌ Failed to start audio input: \(error)")
             throw error
         }
 
@@ -418,41 +432,32 @@ class RecordingView: UIView {
         startTimer()
 
         // Start waveform animation NOW that recording is actually ready
-        NSLog("🌊 Starting waveform animation - recording is ready")
         startWaveformAnimation()
     }
 
     /// Stop recording and process
     func stopRecording() async throws {
-        NSLog("🎙️ stopRecording() called")
         guard state == .recording else {
-            NSLog("🎙️ ❌ Not in recording state (current: \(state))")
             return
         }
 
-        NSLog("🎙️ Setting state to processing")
         state = .processing
         stopTimer()
         stopWaveformAnimation()
 
         // Stop audio input
-        NSLog("🎙️ Stopping audio input...")
         audioInputHandler.stopRecording()
 
         // Finalize transcription
         if let engine = transcriptionEngine {
-            NSLog("🎙️ Engine exists, calling stopTranscribing()...")
             do {
-                let result = try await engine.stopTranscribing()
-                NSLog("🎙️ Got result from engine: '\(result.text)'")
+                _ = try await engine.stopTranscribing()
                 // Note: handleTranscriptionComplete will be called via onFinalResult callback
                 // Don't call it here to avoid duplicate insertion
             } catch {
-                NSLog("🎙️ ❌ stopTranscribing threw error: \(error)")
                 throw error
             }
         } else {
-            NSLog("🎙️ ❌ No transcription engine!")
         }
     }
 
@@ -523,17 +528,31 @@ class RecordingView: UIView {
 
 
     private func handleTranscriptionComplete(_ text: String) {
-        NSLog("🎙️ handleTranscriptionComplete called with text: '\(text)'")
+        Task { @MainActor in
+            // Apply text formatting (async to support AI processing)
+            let formattedText = await textFormatter?.format(text) ?? text
 
-        // Apply text formatting
-        let formattedText = textFormatter?.format(text) ?? text
-        NSLog("🎙️ Formatted text: '\(formattedText)'")
+            // Save to history
+            let profile = activeProfile ?? ProfileManager.shared.getActiveProfile()
+            let defaults = UserDefaults(suiteName: SharedConstants.appGroupIdentifier)
+            let backend = defaults?.string(forKey: "transcriptionBackend") ?? "apple"
 
-        state = .completed
+            let historyEntry = TranscriptionHistoryEntry(
+                text: formattedText,
+                profileName: profile.name,
+                profileID: profile.id,
+                confidence: nil, // Could be extracted from TranscriptionResult if available
+                duration: elapsedTime,
+                backend: backend
+            )
 
-        // Call completion handler
-        NSLog("🎙️ Calling onComplete callback")
-        onComplete?(formattedText)
+            HistoryManager.shared.addEntry(historyEntry)
+
+            state = .completed
+
+            // Call completion handler
+            onComplete?(formattedText)
+        }
     }
 
     // MARK: - Actions

@@ -1,8 +1,10 @@
 import UIKit
+import GameController
 
 class KeyboardViewController: UIInputViewController {
     private var keyboardContainer: KeyboardContainerView!
     private var heightConstraint: NSLayoutConstraint?
+    private var isHardwareKeyboardConnected: Bool = false
 
     // Override to hide the keyboard switcher button in the system bar
     // We provide our own globe button in the toolbar
@@ -13,10 +15,6 @@ class KeyboardViewController: UIInputViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
-        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "Unknown"
-        NSLog("⌨️ KeyboardViewController.viewDidLoad() - BUILD VERSION: \(version) (\(build))")
-
         // Start preloading models in the background for faster first transcription
         ModelPreloader.shared.startPreloading()
 
@@ -24,6 +22,9 @@ class KeyboardViewController: UIInputViewController {
         if #available(iOS 11.0, *) {
             view.insetsLayoutMarginsFromSafeArea = false
         }
+
+        // Detect hardware keyboard
+        checkHardwareKeyboard()
 
         setupKeyboard()
         updateHeight()
@@ -41,6 +42,20 @@ class KeyboardViewController: UIInputViewController {
             name: UIAccessibility.reduceTransparencyStatusDidChangeNotification,
             object: nil
         )
+
+        // Listen for keyboard connection/disconnection
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleHardwareKeyboardChange),
+            name: UIResponder.keyboardWillShowNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleHardwareKeyboardChange),
+            name: UIResponder.keyboardWillHideNotification,
+            object: nil
+        )
     }
 
     deinit {
@@ -53,17 +68,43 @@ class KeyboardViewController: UIInputViewController {
         setupKeyboard()
     }
 
-    private func updateHeight() {
-        // Calculate the height needed for the keyboard
-        // Letters: 5 rows (smart keys, QWERTY top/middle/bottom, toolbar)
-        // Numbers/Symbols: 4 rows (numbers, symbols, punctuation, toolbar)
+    @objc private func handleHardwareKeyboardChange() {
+        let wasConnected = isHardwareKeyboardConnected
+        checkHardwareKeyboard()
+
+        if wasConnected != isHardwareKeyboardConnected {
+            // Rebuild keyboard with new layout
+            view.subviews.forEach { $0.removeFromSuperview() }
+            setupKeyboard()
+            updateHeight()
+        }
+    }
+
+    private func checkHardwareKeyboard() {
+        // Check if a hardware keyboard is connected using GCKeyboard (iOS 14+)
+        if #available(iOS 14.0, *) {
+            isHardwareKeyboardConnected = GCKeyboard.coalesced != nil
+        } else {
+            isHardwareKeyboardConnected = false
+        }
+    }
+
+    private func updateHeight(forceFullHeight: Bool = false) {
         let keyHeight: CGFloat = traitCollection.horizontalSizeClass == .regular ? 55 : 42
         let rowSpacing: CGFloat = 8
         let verticalMargin: CGFloat = 4
         let topInset: CGFloat = 10  // Extra space at top to cover system chrome
 
-        // Use 5 rows for letters layout (includes smart keys)
-        let totalHeight = topInset + (keyHeight * 5) + (rowSpacing * 4) + (verticalMargin * 2)
+        let totalHeight: CGFloat
+
+        if isHardwareKeyboardConnected && !forceFullHeight {
+            // Hardware keyboard mode: Only show smart keys row (slightly shorter)
+            let smartKeyHeight = keyHeight * 0.85
+            totalHeight = topInset + smartKeyHeight + (verticalMargin * 2)
+        } else {
+            // Regular mode OR recording mode: 5 rows (smart keys, QWERTY top/middle/bottom, toolbar)
+            totalHeight = topInset + (keyHeight * 5) + (rowSpacing * 4) + (verticalMargin * 2)
+        }
 
         // Remove old constraint if exists
         if let oldConstraint = heightConstraint {
@@ -89,6 +130,14 @@ class KeyboardViewController: UIInputViewController {
         super.viewWillTransition(to: size, with: coordinator)
         coordinator.animate(alongsideTransition: nil) { _ in
             self.updateHeight()
+        }
+    }
+
+    private func handleRecordingStateChange(isRecording: Bool) {
+        // When recording starts with hardware keyboard, expand to full height
+        // When recording stops, return to compact height
+        if isHardwareKeyboardConnected {
+            updateHeight(forceFullHeight: isRecording)
         }
     }
 
@@ -140,6 +189,10 @@ class KeyboardViewController: UIInputViewController {
         keyboardContainer = KeyboardContainerView(layout: .default)
         keyboardContainer.textDocumentProxy = self.textDocumentProxy
         keyboardContainer.keyboardViewController = self
+        keyboardContainer.isHardwareKeyboardConnected = isHardwareKeyboardConnected
+        keyboardContainer.onRecordingStateChanged = { [weak self] isRecording in
+            self?.handleRecordingStateChange(isRecording: isRecording)
+        }
         keyboardContainer.translatesAutoresizingMaskIntoConstraints = false
 
         view.addSubview(keyboardContainer)

@@ -5,9 +5,24 @@ struct ProfileListView: View {
     @State private var showingTemplateSheet = false
     @State private var showingDeleteAlert = false
     @State private var deleteAlertMessage = ""
+    @State private var showingExportSheet = false
+    @State private var showingExportSelection = false
+    @State private var showingImportPicker = false
+    @State private var showingConflictResolution = false
+    @State private var importConflicts: [ProfileManager.ImportConflict] = []
+    @State private var pendingImportData: Data?
+    @State private var selectedProfilesForExport: Set<UUID> = []
+    @State private var exportDocument: ProfileExportDocument?
 
     init(profileManager: ProfileManager = .shared) {
         _viewModel = StateObject(wrappedValue: ProfileListViewModel(profileManager: profileManager))
+    }
+
+    private func generateExportFilename() -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+        let timestamp = formatter.string(from: Date())
+        return "SottoVoce-Profiles-\(timestamp).json"
     }
 
     var body: some View {
@@ -21,6 +36,18 @@ struct ProfileListView: View {
             }
             .navigationTitle("Profiles")
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Menu {
+                        Button(action: { showingImportPicker = true }) {
+                            Label("Import Profiles", systemImage: "square.and.arrow.down")
+                        }
+                        Button(action: { showingExportSelection = true }) {
+                            Label("Export Profiles", systemImage: "square.and.arrow.up")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: { showingTemplateSheet = true }) {
                         Image(systemName: "plus")
@@ -34,6 +61,52 @@ struct ProfileListView: View {
                         viewModel.addProfileFromTemplate(template, customName: customName)
                     }
                 )
+            }
+            .sheet(isPresented: $showingExportSelection) {
+                ExportSelectionSheet(
+                    profiles: viewModel.profiles,
+                    isPresented: $showingExportSelection,
+                    onExport: { selectedProfiles in
+                        exportDocument = ProfileExportDocument(profiles: selectedProfiles)
+                        showingExportSheet = true
+                    }
+                )
+            }
+            .sheet(isPresented: $showingConflictResolution) {
+                ImportConflictResolutionSheet(
+                    conflicts: importConflicts,
+                    isPresented: $showingConflictResolution,
+                    onResolve: { resolutions in
+                        viewModel.resolveImportConflicts(data: pendingImportData!, resolutions: resolutions)
+                        pendingImportData = nil
+                    }
+                )
+            }
+            .fileImporter(
+                isPresented: $showingImportPicker,
+                allowedContentTypes: [.json],
+                allowsMultipleSelection: false
+            ) { result in
+                viewModel.handleImport(result: result) { conflicts, data in
+                    if conflicts.isEmpty {
+                        // No conflicts, import directly
+                        viewModel.resolveImportConflicts(data: data, resolutions: [:])
+                    } else {
+                        // Show conflict resolution
+                        importConflicts = conflicts
+                        pendingImportData = data
+                        showingConflictResolution = true
+                    }
+                }
+            }
+            .fileExporter(
+                isPresented: $showingExportSheet,
+                document: exportDocument,
+                contentType: .json,
+                defaultFilename: generateExportFilename()
+            ) { result in
+                viewModel.handleExport(result: result)
+                exportDocument = nil
             }
             .onAppear {
                 viewModel.loadProfiles()
@@ -212,7 +285,8 @@ class ProfileListViewModel: ObservableObject {
                 lineBreakStyle: template.lineBreakStyle,
                 codeFormatting: template.codeFormatting,
                 customWords: template.customWords,
-                textReplacements: template.textReplacements
+                textReplacements: template.textReplacements,
+                prompt: template.prompt  // Include the custom prompt from template
             )
         } else {
             // Blank profile
@@ -254,6 +328,43 @@ class ProfileListViewModel: ObservableObject {
     func duplicate(_ profile: TranscriptionProfile) {
         _ = profileManager.duplicateProfile(profile)
         loadProfiles()
+    }
+
+    func handleExport(result: Result<URL, Error>) {
+        switch result {
+        case .success(let url):
+            print("Profiles exported to: \(url)")
+        case .failure(let error):
+            print("Export failed: \(error)")
+        }
+    }
+
+    func handleImport(result: Result<[URL], Error>, completion: @escaping ([ProfileManager.ImportConflict], Data) -> Void) {
+        switch result {
+        case .success(let urls):
+            guard let url = urls.first else { return }
+
+            do {
+                let data = try Data(contentsOf: url)
+                let conflicts = try profileManager.detectImportConflicts(from: data)
+                completion(conflicts, data)
+            } catch {
+                print("Import failed: \(error)")
+            }
+
+        case .failure(let error):
+            print("Import failed: \(error)")
+        }
+    }
+
+    func resolveImportConflicts(data: Data, resolutions: [String: ProfileManager.ImportConflictResolution]) {
+        do {
+            let count = try profileManager.importProfiles(from: data, conflictResolutions: resolutions)
+            print("Imported \(count) profiles")
+            loadProfiles()
+        } catch {
+            print("Import failed: \(error)")
+        }
     }
 }
 
@@ -357,15 +468,41 @@ struct TemplateRowView: View {
     }
 
     private var templateDescription: String {
-        switch template.name {
-        case "Code":
-            return "Optimized for code and technical content with minimal formatting"
-        case "Email":
-            return "Professional formatting for business communication"
-        case "Casual":
-            return "Relaxed formatting for informal messages"
-        default:
-            return "Custom template"
+        if #available(iOS 26.0, *) {
+            // Show AI-enhanced descriptions on iOS 26+
+            switch template.name {
+            case "Code":
+                return "✨ AI-powered formatting for code and technical content"
+            case "Email":
+                return "✨ AI-enhanced professional formatting for business communication"
+            case "Casual":
+                return "✨ AI-based relaxed formatting for informal messages"
+            case "Bullet List":
+                return "✨ AI-powered bullet point formatting for ideas and steps"
+            case "Task List":
+                return "✨ AI-powered checklist for shopping, to-dos, and tasks"
+            default:
+                if template.prompt != nil {
+                    return "✨ AI-enhanced custom template"
+                }
+                return "Custom template"
+            }
+        } else {
+            // Standard descriptions for iOS < 26
+            switch template.name {
+            case "Code":
+                return "Optimized for code and technical content with minimal formatting"
+            case "Email":
+                return "Professional formatting for business communication"
+            case "Casual":
+                return "Relaxed formatting for informal messages"
+            case "Bullet List":
+                return "Organize thoughts as bullet points"
+            case "Task List":
+                return "Format shopping lists, to-dos, and tasks with checkboxes"
+            default:
+                return "Custom template"
+            }
         }
     }
 
@@ -377,9 +514,214 @@ struct TemplateRowView: View {
             return "envelope"
         case "Casual":
             return "message"
+        case "Bullet List":
+            return "list.bullet"
+        case "Task List":
+            return "checklist"
         default:
             return "doc"
         }
+    }
+}
+
+// MARK: - Export Selection Sheet
+
+struct ExportSelectionSheet: View {
+    let profiles: [TranscriptionProfile]
+    @Binding var isPresented: Bool
+    let onExport: ([TranscriptionProfile]) -> Void
+
+    @State private var selectedProfiles: Set<UUID> = []
+
+    var body: some View {
+        NavigationView {
+            List {
+                Section {
+                    Button(action: {
+                        if selectedProfiles.count == exportableProfiles.count {
+                            selectedProfiles.removeAll()
+                        } else {
+                            selectedProfiles = Set(exportableProfiles.map { $0.id })
+                        }
+                    }) {
+                        HStack {
+                            Text(selectedProfiles.count == exportableProfiles.count ? "Deselect All" : "Select All")
+                            Spacer()
+                            if selectedProfiles.count > 0 {
+                                Text("(\(selectedProfiles.count) selected)")
+                                    .foregroundColor(.secondary)
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    ForEach(exportableProfiles) { profile in
+                        Button(action: {
+                            if selectedProfiles.contains(profile.id) {
+                                selectedProfiles.remove(profile.id)
+                            } else {
+                                selectedProfiles.insert(profile.id)
+                            }
+                        }) {
+                            HStack {
+                                Image(systemName: selectedProfiles.contains(profile.id) ? "checkmark.circle.fill" : "circle")
+                                    .foregroundColor(selectedProfiles.contains(profile.id) ? .accentColor : .secondary)
+                                Text(profile.name)
+                                    .foregroundColor(.primary)
+                                Spacer()
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Profiles")
+                } footer: {
+                    Text("The default profile is built-in and cannot be exported.")
+                }
+            }
+            .navigationTitle("Select Profiles")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        isPresented = false
+                    }
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Export") {
+                        let selected = profiles.filter { selectedProfiles.contains($0.id) }
+                        onExport(selected)
+                        isPresented = false
+                    }
+                    .disabled(selectedProfiles.isEmpty)
+                }
+            }
+            .onAppear {
+                // Select all by default
+                selectedProfiles = Set(exportableProfiles.map { $0.id })
+            }
+        }
+    }
+
+    private var exportableProfiles: [TranscriptionProfile] {
+        profiles
+    }
+}
+
+// MARK: - Import Conflict Resolution Sheet
+
+struct ImportConflictResolutionSheet: View {
+    let conflicts: [ProfileManager.ImportConflict]
+    @Binding var isPresented: Bool
+    let onResolve: ([String: ProfileManager.ImportConflictResolution]) -> Void
+
+    @State private var resolutions: [String: ProfileManager.ImportConflictResolution] = [:]
+
+    var body: some View {
+        NavigationView {
+            List {
+                Section {
+                    Text("The following profiles have name conflicts with existing profiles. Choose how to handle each:")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+
+                ForEach(conflicts, id: \.importedProfile.id) { conflict in
+                    ConflictRowView(
+                        conflict: conflict,
+                        resolution: resolutions[conflict.importedProfile.name] ?? .keepBoth,
+                        onChangeResolution: { resolution in
+                            resolutions[conflict.importedProfile.name] = resolution
+                        }
+                    )
+                }
+            }
+            .navigationTitle("Resolve Conflicts")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") {
+                        isPresented = false
+                    }
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Import") {
+                        onResolve(resolutions)
+                        isPresented = false
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct ConflictRowView: View {
+    let conflict: ProfileManager.ImportConflict
+    let resolution: ProfileManager.ImportConflictResolution
+    let onChangeResolution: (ProfileManager.ImportConflictResolution) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(conflict.importedProfile.name)
+                .font(.headline)
+
+            Picker("Resolution", selection: Binding(
+                get: { resolution },
+                set: { onChangeResolution($0) }
+            )) {
+                Text("Keep Both").tag(ProfileManager.ImportConflictResolution.keepBoth)
+                Text("Replace Existing").tag(ProfileManager.ImportConflictResolution.replace)
+                Text("Skip").tag(ProfileManager.ImportConflictResolution.skip)
+            }
+            .pickerStyle(.segmented)
+
+            switch resolution {
+            case .keepBoth:
+                Text("Will import as \"\(conflict.importedProfile.name) (Imported)\"")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            case .replace:
+                Text("Will replace existing profile with imported version")
+                    .font(.caption)
+                    .foregroundColor(.orange)
+            case .skip:
+                Text("Will not import this profile")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+// MARK: - Export Document
+
+import UniformTypeIdentifiers
+
+struct ProfileExportDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    static var writableContentTypes: [UTType] { [.json] }
+
+    var profiles: [TranscriptionProfile]
+
+    init(profiles: [TranscriptionProfile]) {
+        self.profiles = profiles
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        // Not used for export-only document, but required by protocol
+        guard let data = configuration.file.regularFileContents else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let exportData = try decoder.decode(ProfileManager.ProfileExportData.self, from: data)
+        self.profiles = exportData.profiles
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        let data = try ProfileManager.shared.exportProfiles(profiles)
+        return FileWrapper(regularFileWithContents: data)
     }
 }
 

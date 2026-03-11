@@ -59,7 +59,6 @@ public class AudioSessionManager {
             try audioSession.setActive(false, options: .notifyOthersOnDeactivation)
             setActive(false)
         } catch {
-            print("Failed to deactivate audio session: \(error)")
         }
     }
 
@@ -160,7 +159,6 @@ public class AudioSessionManager {
                     try audioSession.setActive(true)
                     setActive(true)
                 } catch {
-                    print("Failed to resume audio session after interruption: \(error)")
                 }
             }
         @unknown default:

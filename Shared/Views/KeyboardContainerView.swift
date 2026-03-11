@@ -14,11 +14,22 @@ class KeyboardContainerView: UIView {
     weak var textDocumentProxy: UITextDocumentProxy?
     weak var keyboardViewController: UIInputViewController?
 
+    // Callback for recording state changes
+    var onRecordingStateChanged: ((Bool) -> Void)?
+
     // Configuration
     var keyboardLayout: KeyboardLayout
     var isFloating: Bool = false {
         didSet {
             if isFloating != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
+    var isHardwareKeyboardConnected: Bool = false {
+        didSet {
+            if isHardwareKeyboardConnected != oldValue {
+                needsLayoutRegeneration = true
                 setNeedsLayout()
             }
         }
@@ -53,8 +64,6 @@ class KeyboardContainerView: UIView {
         self.keyboardLayout = layout
         super.init(frame: .zero)
 
-        NSLog("⌨️ KeyboardContainerView.init() - BUILD VERSION: 2024-03-07-v2")
-
         // Set background to clear so blur effect shows through
         backgroundColor = .clear
 
@@ -63,14 +72,12 @@ class KeyboardContainerView: UIView {
 
         // Load dictation setting
         refreshDictationSetting()
-        NSLog("⌨️ Dictation enabled: \(dictationEnabled)")
 
         // Load theme setting
         if let defaults = UserDefaults(suiteName: SharedConstants.appGroupIdentifier),
            let themeString = defaults.string(forKey: "colorTheme"),
            let theme = ColorTheme(rawValue: themeString) {
             currentTheme = theme
-            NSLog("⌨️ Loaded theme: \(theme.displayName)")
         }
 
         // Register for trait changes (iOS 17+)
@@ -127,28 +134,38 @@ class KeyboardContainerView: UIView {
         let traitCollection = self.traitCollection
         let layout: KeyboardLayoutInfo
 
-        switch currentLayoutMode {
-        case .letters:
-            layout = layoutEngine.generateLayout(
+        if isHardwareKeyboardConnected {
+            // Hardware keyboard mode: only show smart keys row with escape and mic
+            layout = layoutEngine.generateHardwareKeyboardLayout(
                 containerSize: adjustedBounds.size,
                 traitCollection: traitCollection,
                 isFloating: isFloating,
                 dictationEnabled: dictationEnabled
             )
-        case .numbers:
-            layout = layoutEngine.generateNumbersLayout(
-                containerSize: adjustedBounds.size,
-                traitCollection: traitCollection,
-                isFloating: isFloating,
-                dictationEnabled: dictationEnabled
-            )
-        case .symbols:
-            layout = layoutEngine.generateSymbolsLayout(
-                containerSize: adjustedBounds.size,
-                traitCollection: traitCollection,
-                isFloating: isFloating,
-                dictationEnabled: dictationEnabled
-            )
+        } else {
+            switch currentLayoutMode {
+            case .letters:
+                layout = layoutEngine.generateLayout(
+                    containerSize: adjustedBounds.size,
+                    traitCollection: traitCollection,
+                    isFloating: isFloating,
+                    dictationEnabled: dictationEnabled
+                )
+            case .numbers:
+                layout = layoutEngine.generateNumbersLayout(
+                    containerSize: adjustedBounds.size,
+                    traitCollection: traitCollection,
+                    isFloating: isFloating,
+                    dictationEnabled: dictationEnabled
+                )
+            case .symbols:
+                layout = layoutEngine.generateSymbolsLayout(
+                    containerSize: adjustedBounds.size,
+                    traitCollection: traitCollection,
+                    isFloating: isFloating,
+                    dictationEnabled: dictationEnabled
+                )
+            }
         }
 
         // Create key buttons from layout
@@ -299,7 +316,6 @@ class KeyboardContainerView: UIView {
     // MARK: - Key Handling
 
     private func handleKeyTap(output: String, keyType: KeyLayoutInfo.KeyType, label: String) {
-        print("⌨️ Key tapped: '\(label)' type: \(keyType)")
         guard let proxy = textDocumentProxy else { return }
 
         // Handle arrow keys
@@ -382,7 +398,6 @@ class KeyboardContainerView: UIView {
     }
 
     private func handleSpecialKey(_ type: KeyLayoutInfo.SpecialKeyType, proxy: UITextDocumentProxy) {
-        print("⌨️ Special key: \(type)")
         switch type {
         case .delete:
             proxy.deleteBackward()
@@ -426,7 +441,7 @@ class KeyboardContainerView: UIView {
     // MARK: - Progressive Delete
 
     @objc private func handleDeleteLongPress(_ gesture: UILongPressGestureRecognizer) {
-        guard let proxy = textDocumentProxy else { return }
+        guard textDocumentProxy != nil else { return }
 
         switch gesture.state {
         case .began:
@@ -528,18 +543,27 @@ class KeyboardContainerView: UIView {
     private var errorOverlay: UIView?
 
     private func handleMicrophoneButton() {
-        print("🎤 Microphone button tapped")
         // Show recording view directly
         showRecordingView()
     }
 
     private func showRecordingView() {
-        print("🎤 showRecordingView called")
-        print("🎤 recordingView exists: \(recordingView != nil)")
+        // Notify that recording is starting (expand keyboard if hardware keyboard is active)
+        onRecordingStateChanged?(true)
+
+        // Hide keyboard keys when NOT using hardware keyboard
+        if !isHardwareKeyboardConnected {
+            // Hide all key buttons to prevent them from showing through
+            keyButtons.forEach { $0.isHidden = true }
+        }
+
+        // Hide smart keys when hardware keyboard is connected
+        if isHardwareKeyboardConnected {
+            smartKeysScrollView?.isHidden = true
+        }
 
         // Create recording view if it doesn't exist
         if recordingView == nil {
-            print("🎤 Creating new RecordingView")
             let recording = RecordingView(frame: bounds)
             recording.translatesAutoresizingMaskIntoConstraints = false
 
@@ -561,7 +585,6 @@ class KeyboardContainerView: UIView {
 
         // Add recording view
         if let recordingView = recordingView {
-            print("🎤 Adding recordingView to superview")
             addSubview(recordingView)
 
             NSLayoutConstraint.activate([
@@ -571,16 +594,11 @@ class KeyboardContainerView: UIView {
                 recordingView.bottomAnchor.constraint(equalTo: bottomAnchor)
             ])
 
-            print("🎤 Starting recording Task")
             // Start recording
             Task {
-                print("🎤 Task started - about to call startRecording()")
                 do {
                     try await recordingView.startRecording()
                 } catch {
-                    print("❌ RECORDING ERROR: \(error)")
-                    print("❌ ERROR TYPE: \(type(of: error))")
-                    print("❌ ERROR LOCALIZED: \(error.localizedDescription)")
 
                     // Hide recording view first
                     await MainActor.run {
@@ -597,21 +615,30 @@ class KeyboardContainerView: UIView {
     }
 
     private func hideRecordingView() {
-        print("🎤 hideRecordingView() called")
         recordingView?.removeFromSuperview()
+
+        // Show keyboard keys again when NOT using hardware keyboard
+        if !isHardwareKeyboardConnected {
+            // Show all key buttons again
+            keyButtons.forEach { $0.isHidden = false }
+        }
+
+        // Show smart keys again when hardware keyboard is connected
+        if isHardwareKeyboardConnected {
+            smartKeysScrollView?.isHidden = false
+        }
+
+        // Notify that recording has stopped (collapse keyboard if hardware keyboard is active)
+        onRecordingStateChanged?(false)
     }
 
     private func insertTranscribedText(_ text: String) {
-        NSLog("⌨️ insertTranscribedText called with: '\(text)'")
         textDocumentProxy?.insertText(text)
-        NSLog("⌨️ Text inserted into document proxy")
     }
 
     // MARK: - Error Handling
 
     private func showRecordingError(_ error: Error) {
-        print("🔴 showRecordingError called")
-        print("🔴 Bounds: \(bounds)")
 
         // Remove any existing error overlay
         errorOverlay?.removeFromSuperview()
@@ -624,7 +651,6 @@ class KeyboardContainerView: UIView {
         blurView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         overlay.addSubview(blurView)
 
-        print("🔴 Created overlay with frame: \(overlay.frame)")
 
         // Error container with subtle styling
         let container = UIView()
@@ -719,12 +745,9 @@ class KeyboardContainerView: UIView {
 
         errorOverlay = overlay
 
-        print("🔴 Error overlay added to view. Subviews count: \(subviews.count)")
-        print("🔴 Error overlay superview: \(overlay.superview != nil)")
     }
 
     @objc private func dismissErrorOverlay() {
-        print("🔴 Dismissing error overlay")
         errorOverlay?.removeFromSuperview()
         errorOverlay = nil
     }

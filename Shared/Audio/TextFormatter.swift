@@ -3,18 +3,76 @@ import Foundation
 /// Formats transcribed text according to a TranscriptionProfile
 public class TextFormatter {
     private let profile: TranscriptionProfile
+    private var aiProcessor: Any? // Type-erased to avoid availability issues
 
     public init(profile: TranscriptionProfile) {
         self.profile = profile
+
+        // Initialize AI processor if available
+        if #available(iOS 26.0, macOS 15.0, *) {
+            self.aiProcessor = AITextProcessor()
+        }
     }
 
     /// Format text according to the profile settings
     /// - Parameter text: The raw transcribed text
     /// - Returns: Formatted text
-    /// - Note: The profile's `prompt` field is currently stored for future use
-    ///         (e.g., AI-based post-processing, additional context for transcription engine)
-    ///         but is not yet used in the formatting pipeline.
-    public func format(_ text: String) -> String {
+    /// - Note: If the profile has a custom prompt and Foundation Models is available (iOS 26+),
+    ///         the text will be processed using AI. Otherwise, rule-based formatting is applied.
+    public func format(_ text: String) async -> String {
+        // If we have a custom prompt and AI is available, use AI processing
+        if let prompt = profile.prompt, !prompt.isEmpty {
+            print("📝 TextFormatter: Custom prompt detected: '\(prompt.prefix(50))...'")
+            if #available(iOS 26.0, macOS 15.0, *) {
+                print("✨ TextFormatter: iOS 26+ detected, attempting AI processing")
+                if let aiResult = await formatWithAI(text, prompt: prompt) {
+                    print("✅ TextFormatter: AI processing successful")
+                    return aiResult
+                }
+                print("⚠️ TextFormatter: AI processing failed, falling back to rules")
+            } else {
+                print("⚠️ TextFormatter: iOS < 26, skipping AI processing")
+            }
+            // Fall through to rule-based formatting if AI fails or not available
+        } else {
+            print("📝 TextFormatter: No custom prompt, using rule-based formatting")
+        }
+
+        // Otherwise use rule-based formatting
+        return formatWithRules(text)
+    }
+
+    /// Synchronous version of format for backward compatibility
+    /// - Parameter text: The raw transcribed text
+    /// - Returns: Formatted text using rule-based formatting only
+    /// - Note: This version does not use AI processing. Use `format(_:)` async version for AI support.
+    public func formatSync(_ text: String) -> String {
+        return formatWithRules(text)
+    }
+
+    // MARK: - AI Processing
+
+    /// Format text using AI with custom prompt (iOS 26+ only)
+    @available(iOS 26.0, macOS 15.0, *)
+    private func formatWithAI(_ text: String, prompt: String) async -> String? {
+        guard let processor = aiProcessor as? AITextProcessor else {
+            return nil
+        }
+
+        do {
+            let processedText = try await processor.processText(text, withPrompt: prompt)
+            return processedText
+        } catch {
+            // Log error but don't crash - fall back to rule-based formatting
+            print("AI text processing failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    // MARK: - Rule-Based Formatting
+
+    /// Format text using rule-based transformations
+    private func formatWithRules(_ text: String) -> String {
         var result = text
 
         // Step 1: Apply text replacements

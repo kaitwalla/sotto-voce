@@ -4,4 +4,37 @@
    <FileRef
       location = "self:">
    </FileRef>
+   <FileRef
+      location = "group:TextReplacement.swift">
+   </FileRef>
+   <FileRef
+      location = "group:TranscriptionProfile.swift">
+   </FileRef>
+   <FileRef
+      location = "group:TextFormatter.swift">
+   </FileRef>
+   <FileRef
+      location = "group:ProfileManager.swift">
+   </FileRef>
+   <FileRef
+      location = "group:AudioSessionManager.swift">
+   </FileRef>
+   <FileRef
+      location = "group:SharedConstants.swift">
+   </FileRef>
+   <FileRef
+      location = "group:SessionManager.swift">
+   </FileRef>
+   <FileRef
+      location = "group:PROJECT_FILES_STATUS.md">
+   </FileRef>
+   <FileRef
+      location = "group:AudioInputHandler.swift">
+   </FileRef>
+   <FileRef
+      location = "group:TranscriptionEngine.swift">
+   </FileRef>
+   <FileRef
+      location = "group:AppleSpeechTranscriptionEngine.swift">
+   </FileRef>
 </Workspace>

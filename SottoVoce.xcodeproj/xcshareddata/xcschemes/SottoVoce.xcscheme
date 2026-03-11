@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "AA0000320000000000000001"
-               BuildableName = "SottoVoce.app"
+               BuildableName = "SottoVoce"
                BlueprintName = "SottoVoce"
                ReferencedContainer = "container:SottoVoce.xcodeproj">
             </BuildableReference>
@@ -45,7 +45,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "AA0000320000000000000001"
-            BuildableName = "SottoVoce.app"
+            BuildableName = "SottoVoce"
             BlueprintName = "SottoVoce"
             ReferencedContainer = "container:SottoVoce.xcodeproj">
          </BuildableReference>
@@ -62,7 +62,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "AA0000320000000000000001"
-            BuildableName = "SottoVoce.app"
+            BuildableName = "SottoVoce"
             BlueprintName = "SottoVoce"
             ReferencedContainer = "container:SottoVoce.xcodeproj">
          </BuildableReference>

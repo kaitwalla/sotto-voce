@@ -50,7 +50,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "hello world. this is a test. how are you?"
         let expected = "Hello world. This is a test. How are you?"
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Should capitalize first letter of sentences")
     }
@@ -70,7 +70,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "Hello World. THIS IS A TEST."
         let expected = "hello world. this is a test."
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Should convert all to lowercase")
     }
@@ -90,7 +90,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "hello world. this is a test."
         let expected = "HELLO WORLD. THIS IS A TEST."
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Should convert all to uppercase")
     }
@@ -110,7 +110,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "hello world and test"
         let expected = "Hello World And Test"
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Should capitalize each word")
     }
@@ -130,7 +130,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "Hello WoRLd. tHiS Is A TeSt."
         let expected = "Hello WoRLd. tHiS Is A TeSt."
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Should not change capitalization")
     }
@@ -152,7 +152,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "I love iphone and xcode"
         let expected = "I love iPhone and Xcode"
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Should apply custom dictionary replacements")
     }
@@ -172,7 +172,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "ios and IOS are the same"
         let expected = "iOS and iOS are the same"
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Should handle case-sensitive dictionary entries")
     }
@@ -198,7 +198,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "I dont know if I cant do it"
         let expected = "I don't know if I can't do it"
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Should apply simple text replacements")
     }
@@ -221,7 +221,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "It costs 50 dollars"
         let expected = "It costs $50"
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Should apply regex replacements")
     }
@@ -244,7 +244,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "this is a test"
         let expected = "this is a test"
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Disabled replacements should be ignored")
     }
@@ -265,7 +265,7 @@ final class TextFormatterTests: XCTestCase {
         let formatter = TextFormatter(profile: profile)
 
         let input = "Use the function printf to print"
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         // Code formatting should detect code-like words
         XCTAssertTrue(result.contains("printf"), "Should preserve code words")
@@ -288,7 +288,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "Line one\nLine two\nLine three"
         let expected = "Line one\nLine two\nLine three"
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Should preserve line breaks")
     }
@@ -308,7 +308,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "Line one\nLine two\nLine three"
         let expected = "Line one Line two Line three"
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Should remove line breaks")
     }
@@ -333,7 +333,7 @@ final class TextFormatterTests: XCTestCase {
 
         let input = "i dont have an iphone. do you?"
         let expected = "I don't have an iPhone. Do you?"
-        let result = formatter.format(input)
+        let result = formatter.formatSync(input)
 
         XCTAssertEqual(result, expected, "Should apply all formatting rules")
     }

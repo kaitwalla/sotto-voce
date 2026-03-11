@@ -1,6 +1,12 @@
 import SwiftUI
 import AVFoundation
 
+enum MicrophonePermissionStatus {
+    case undetermined
+    case denied
+    case granted
+}
+
 struct SettingsView: View {
     @AppStorage("dictationEnabled", store: UserDefaults(suiteName: SharedConstants.appGroupIdentifier))
     private var dictationEnabled = false
@@ -18,7 +24,7 @@ struct SettingsView: View {
     private var colorThemeRaw = "rainbow"
 
     @State private var showOnboarding = false
-    @State private var microphonePermissionStatus: AVAudioSession.RecordPermission = .undetermined
+    @State private var microphonePermissionStatus: MicrophonePermissionStatus = .undetermined
 
     private var colorTheme: ColorTheme {
         get { ColorTheme(rawValue: colorThemeRaw) ?? .rainbow }
@@ -186,13 +192,43 @@ struct SettingsView: View {
     }
 
     private func checkMicrophonePermission() {
-        microphonePermissionStatus = AVAudioSession.sharedInstance().recordPermission
+        if #available(iOS 17.0, *) {
+            switch AVAudioApplication.shared.recordPermission {
+            case .undetermined:
+                microphonePermissionStatus = .undetermined
+            case .denied:
+                microphonePermissionStatus = .denied
+            case .granted:
+                microphonePermissionStatus = .granted
+            @unknown default:
+                microphonePermissionStatus = .undetermined
+            }
+        } else {
+            switch AVAudioSession.sharedInstance().recordPermission {
+            case .undetermined:
+                microphonePermissionStatus = .undetermined
+            case .denied:
+                microphonePermissionStatus = .denied
+            case .granted:
+                microphonePermissionStatus = .granted
+            @unknown default:
+                microphonePermissionStatus = .undetermined
+            }
+        }
     }
 
     private func requestMicrophonePermission() {
-        AVAudioSession.sharedInstance().requestRecordPermission { granted in
-            DispatchQueue.main.async {
-                checkMicrophonePermission()
+        if #available(iOS 17.0, *) {
+            AVAudioApplication.requestRecordPermission { granted in
+                DispatchQueue.main.async {
+                    checkMicrophonePermission()
+                }
+            }
+        } else {
+            AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                DispatchQueue.main.async {
+                    checkMicrophonePermission()
+                }
             }
         }
     }

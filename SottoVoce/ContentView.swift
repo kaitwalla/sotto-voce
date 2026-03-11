@@ -23,9 +23,9 @@ struct ContentView: View {
                     Label("Settings", systemImage: "gearshape")
                 }
 
-            Text("Help")
+            HistoryListView()
                 .tabItem {
-                    Label("Help", systemImage: "questionmark.circle")
+                    Label("History", systemImage: "clock")
                 }
         }
         .sheet(isPresented: $showOnboarding) {

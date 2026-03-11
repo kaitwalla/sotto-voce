@@ -170,6 +170,7 @@ struct HistoryDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showingDeleteAlert = false
     @State private var showingCopyConfirmation = false
+    @State private var showingShareSheet = false
 
     var body: some View {
         ScrollView {
@@ -220,7 +221,7 @@ struct HistoryDetailView: View {
                     }
 
                     Button(action: {
-                        shareText(entry.text)
+                        showingShareSheet = true
                     }) {
                         Label("Share", systemImage: "square.and.arrow.up")
                     }
@@ -245,6 +246,16 @@ struct HistoryDetailView: View {
             }
         } message: {
             Text("Are you sure you want to delete this transcription? This cannot be undone.")
+        }
+        .sheet(isPresented: $showingShareSheet) {
+            if #available(iOS 16.0, *) {
+                ShareLink(item: entry.text) {
+                    Label("Share Transcription", systemImage: "square.and.arrow.up")
+                }
+                .presentationDetents([.medium])
+            } else {
+                ActivityView(activityItems: [entry.text])
+            }
         }
         .overlay(alignment: .top) {
             if showingCopyConfirmation {
@@ -290,15 +301,18 @@ struct HistoryDetailView: View {
             return "\(seconds)s"
         }
     }
+}
 
-    private func shareText(_ text: String) {
-        let activityVC = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+// UIKit wrapper for UIActivityViewController (iOS 15 fallback)
+struct ActivityView: UIViewControllerRepresentable {
+    let activityItems: [Any]
+    let applicationActivities: [UIActivity]? = nil
 
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let rootViewController = windowScene.windows.first?.rootViewController {
-            rootViewController.present(activityVC, animated: true)
-        }
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: activityItems, applicationActivities: applicationActivities)
     }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
 #Preview {

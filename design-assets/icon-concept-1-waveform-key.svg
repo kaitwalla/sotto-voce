@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gradient1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6B46C1;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#06B6D4;stop-opacity:1" />
+    </linearGradient>
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1024" height="1024" rx="226" fill="#1E1E2E"/>
+
+  <!-- Waveform (top half) -->
+  <path d="M 512 180 L 512 380 M 412 240 L 412 420 M 612 240 L 612 420 M 312 300 L 312 450 M 712 300 L 712 450 M 362 260 L 362 460 M 662 260 L 662 460 M 462 200 L 462 440 M 562 200 L 562 440"
+        stroke="url(#gradient1)"
+        stroke-width="40"
+        stroke-linecap="round"
+        fill="none"
+        opacity="0.95"/>
+
+  <!-- Keyboard base (single unified piece) -->
+  <g filter="url(#shadow)">
+    <rect x="200" y="520" width="624" height="340" rx="32" fill="#2D2D3D"/>
+
+    <!-- Key grid pattern (subtle) -->
+    <g opacity="0.15" stroke="url(#gradient1)" stroke-width="2" fill="none">
+      <rect x="220" y="550" width="80" height="80" rx="12"/>
+      <rect x="312" y="550" width="80" height="80" rx="12"/>
+      <rect x="404" y="550" width="80" height="80" rx="12"/>
+      <rect x="496" y="550" width="80" height="80" rx="12"/>
+      <rect x="588" y="550" width="80" height="80" rx="12"/>
+      <rect x="680" y="550" width="80" height="80" rx="12"/>
+
+      <rect x="256" y="642" width="80" height="80" rx="12"/>
+      <rect x="348" y="642" width="80" height="80" rx="12"/>
+      <rect x="440" y="642" width="80" height="80" rx="12"/>
+      <rect x="532" y="642" width="80" height="80" rx="12"/>
+      <rect x="624" y="642" width="80" height="80" rx="12"/>
+
+      <rect x="220" y="734" width="180" height="80" rx="12"/>
+      <rect x="412" y="734" width="200" height="80" rx="12"/>
+      <rect x="624" y="734" width="140" height="80" rx="12"/>
+    </g>
+
+    <!-- Glowing accent bar (top of keyboard) -->
+    <rect x="220" y="530" width="584" height="8" rx="4" fill="url(#gradient1)" opacity="0.8"/>
+  </g>
+
+  <!-- Waveform connecting to keyboard -->
+  <path d="M 312 450 Q 312 485 312 520 M 412 420 Q 412 470 412 520 M 512 380 Q 512 450 512 520 M 612 420 Q 612 470 612 520 M 712 450 Q 712 485 712 520"
+        stroke="url(#gradient1)"
+        stroke-width="40"
+        stroke-linecap="round"
+        fill="none"
+        opacity="0.7"/>
+</svg>

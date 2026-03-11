@@ -34,6 +34,16 @@ public struct TranscriptionProfile: Codable, Identifiable, Equatable {
     public var customWords: [String]
     public var textReplacements: [TextReplacement]
     public var prompt: String?  // Optional free-text prompt for additional context
+    public var aiConfig: AIProviderConfig  // AI provider configuration
+
+    // Make properties mutable for import functionality
+    internal mutating func updateId(_ newId: UUID) {
+        self.id = newId
+    }
+
+    internal mutating func updateName(_ newName: String) {
+        self.name = newName
+    }
 
     /// Initializes a new transcription profile
     public init(
@@ -45,7 +55,8 @@ public struct TranscriptionProfile: Codable, Identifiable, Equatable {
         codeFormatting: Bool = false,
         customWords: [String] = [],
         textReplacements: [TextReplacement] = [],
-        prompt: String? = nil
+        prompt: String? = nil,
+        aiConfig: AIProviderConfig = AIProviderConfig()
     ) {
         self.id = id
         self.name = name
@@ -56,6 +67,7 @@ public struct TranscriptionProfile: Codable, Identifiable, Equatable {
         self.customWords = customWords
         self.textReplacements = textReplacements
         self.prompt = prompt
+        self.aiConfig = aiConfig
     }
 
     /// Returns the default transcription profile with a stable UUID
@@ -84,7 +96,11 @@ public struct TranscriptionProfile: Codable, Identifiable, Equatable {
             TextReplacement(pattern: "variable", replacement: "var"),
             TextReplacement(pattern: "constant", replacement: "let")
         ],
-        prompt: "Format as code with technical terminology"
+        prompt: """
+        Format as code/technical content. Use proper technical terminology and code-style formatting.
+        Preserve technical terms like API names, variable names, and programming keywords exactly as spoken.
+        Use minimal punctuation appropriate for code comments or documentation.
+        """
     )
 
     /// Email-focused profile template for professional communication
@@ -131,7 +147,35 @@ public struct TranscriptionProfile: Codable, Identifiable, Equatable {
             TextReplacement(pattern: "\\? ", replacement: "\n• ", isRegex: true),
             TextReplacement(pattern: "! ", replacement: "\n• ", isRegex: true)
         ],
-        prompt: "Format as a bullet list. Each sentence becomes a bullet point."
+        prompt: """
+        Format as a bullet list. Each distinct idea, step, or action becomes a separate bullet point.
+        Use hierarchy and indentation where appropriate for sub-items.
+        Identify natural breaks in the content based on meaning and context, not specific keywords.
+        Return only the formatted bullet points without any additional commentary.
+        """
+    )
+
+    /// Task list profile template for shopping lists, to-dos, and items
+    public static let taskListTemplate: TranscriptionProfile = TranscriptionProfile(
+        name: "Task List",
+        capitalizationStyle: .sentences,
+        punctuationStyle: .minimal,
+        lineBreakStyle: .preserve,
+        codeFormatting: false,
+        customWords: [],
+        textReplacements: [],
+        prompt: """
+        Format as a task or item list. Each item becomes a separate checkbox/bullet point.
+
+        Rules:
+        - Split comma-separated items into individual lines (e.g., "apples, bananas, milk" → 3 items)
+        - Split items connected by "and" into separate lines
+        - If there's a category/label (like "grocery list:" or "to-do:"), keep it as a header or prefix
+        - Each item should start with a checkbox: [ ]
+        - Keep items concise and actionable
+
+        Return only the formatted checklist without any additional commentary.
+        """
     )
 
     /// All available profile templates
@@ -139,7 +183,8 @@ public struct TranscriptionProfile: Codable, Identifiable, Equatable {
         codeTemplate,
         emailTemplate,
         casualTemplate,
-        bulletListTemplate
+        bulletListTemplate,
+        taskListTemplate
     ]
 
     /// Validates that the profile has valid data

@@ -16,6 +16,7 @@ public struct TextReplacement: Codable, Equatable, Identifiable {
     public let pattern: String
     public let replacement: String
     public let isRegex: Bool
+    public let isEnabled: Bool
     
     // MARK: - Initialization
     
@@ -23,12 +24,14 @@ public struct TextReplacement: Codable, Equatable, Identifiable {
         id: UUID = UUID(),
         pattern: String,
         replacement: String,
-        isRegex: Bool
+        isRegex: Bool,
+        isEnabled: Bool = true
     ) {
         self.id = id
         self.pattern = pattern
         self.replacement = replacement
         self.isRegex = isRegex
+        self.isEnabled = isEnabled
     }
     
     // MARK: - Validation

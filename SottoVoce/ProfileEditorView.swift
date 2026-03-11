@@ -23,18 +23,75 @@ struct ProfileEditorView: View {
                 }
             }
 
-            // Prompt Section
+            // AI Processing Section
             Section {
-                TextEditor(text: Binding(
-                    get: { viewModel.prompt ?? "" },
-                    set: { viewModel.prompt = $0.isEmpty ? nil : $0 }
-                ))
-                .frame(minHeight: 80)
-                .font(.body)
+                Toggle("AI Post-Processing", isOn: $viewModel.aiEnabled)
+
+                if viewModel.aiEnabled {
+                    Picker("AI Provider", selection: $viewModel.aiProvider) {
+                        ForEach(AIProvider.allCases) { provider in
+                            HStack {
+                                Image(systemName: provider.iconName)
+                                Text(provider.displayName)
+                            }
+                            .tag(provider)
+                        }
+                    }
+
+                    // Show API key warning if needed
+                    if viewModel.aiProvider.requiresAPIKey && !viewModel.hasAPIKey {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("API key required")
+                                .font(.caption)
+                            Spacer()
+                            NavigationLink("Configure", destination: APIKeyManagementView())
+                                .font(.caption)
+                        }
+                        .foregroundColor(.orange)
+                    }
+
+                    // Show unavailable warning for on-device on iOS < 26
+                    if viewModel.aiProvider == .appleOnDevice && !viewModel.aiProvider.isAvailable {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundColor(.orange)
+                            Text("Requires iOS 26 or later")
+                                .font(.caption)
+                        }
+                        .foregroundColor(.orange)
+                    }
+                }
             } header: {
-                Text("Prompt (Optional)")
+                HStack {
+                    Text("AI Processing")
+                    Image(systemName: "sparkles")
+                        .foregroundColor(.purple)
+                        .font(.caption)
+                }
             } footer: {
-                Text("Add custom instructions or context for transcription formatting")
+                if viewModel.aiEnabled {
+                    Text(viewModel.aiProvider.description + " Cloud providers will automatically fall back to on-device processing if unavailable.")
+                } else {
+                    Text("Enable AI-powered text post-processing to refine transcriptions with custom prompts.")
+                }
+            }
+
+            // Prompt Section (only show if AI is enabled)
+            if viewModel.aiEnabled {
+                Section {
+                    TextEditor(text: Binding(
+                        get: { viewModel.prompt ?? "" },
+                        set: { viewModel.prompt = $0.isEmpty ? nil : $0 }
+                    ))
+                    .frame(minHeight: 80)
+                    .font(.body)
+                } header: {
+                    Text("Custom Prompt")
+                } footer: {
+                    Text("Provide instructions for how the AI should process your transcribed text (e.g., 'Format as bullet points', 'Fix grammar and punctuation', 'Make professional').")
+                }
             }
 
             // Formatting Section
@@ -153,9 +210,16 @@ class ProfileEditorViewModel: ObservableObject {
     @Published var customWords: [String]
     @Published var textReplacements: [TextReplacement]
     @Published var prompt: String?
+    @Published var aiEnabled: Bool
+    @Published var aiProvider: AIProvider
 
     private let profileID: UUID
     private let profileManager: ProfileManager
+    private let keychainManager = KeychainManager.shared
+
+    var hasAPIKey: Bool {
+        keychainManager.hasAPIKey(for: aiProvider)
+    }
 
     init(profile: TranscriptionProfile, profileManager: ProfileManager = .shared) {
         self.profileID = profile.id
@@ -167,6 +231,8 @@ class ProfileEditorViewModel: ObservableObject {
         self.customWords = profile.customWords
         self.textReplacements = profile.textReplacements
         self.prompt = profile.prompt
+        self.aiEnabled = profile.aiConfig.enabled
+        self.aiProvider = profile.aiConfig.provider
         self.profileManager = profileManager
     }
 
@@ -214,6 +280,12 @@ class ProfileEditorViewModel: ObservableObject {
     }
 
     func save() {
+        let aiConfig = AIProviderConfig(
+            provider: aiProvider,
+            model: aiProvider.defaultModel,
+            enabled: aiEnabled
+        )
+
         let updatedProfile = TranscriptionProfile(
             id: profileID,
             name: name,
@@ -223,7 +295,8 @@ class ProfileEditorViewModel: ObservableObject {
             codeFormatting: codeFormatting,
             customWords: customWords,
             textReplacements: textReplacements,
-            prompt: prompt
+            prompt: prompt,
+            aiConfig: aiConfig
         )
 
         profileManager.updateProfile(updatedProfile)

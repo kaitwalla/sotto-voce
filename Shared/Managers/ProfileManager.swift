@@ -59,7 +59,6 @@ public class ProfileManager {
 
                 return profilesWithDefault
             } catch {
-                print("Error loading profiles: \(error)")
                 // On error, return just the default profile
                 let defaultProfiles = [TranscriptionProfile.default]
                 cachedProfiles = defaultProfiles
@@ -94,7 +93,6 @@ public class ProfileManager {
             // Update cache immediately after successful save
             self.cachedProfiles = profiles
         } catch {
-            print("Error saving profiles: \(error)")
         }
     }
 
@@ -161,7 +159,6 @@ public class ProfileManager {
     func deleteProfile(_ profile: TranscriptionProfile) {
         // Prevent deletion of the built-in default profile
         if profile.id == TranscriptionProfile.default.id {
-            print("⚠️ Cannot delete the built-in default profile")
             return
         }
 
@@ -200,5 +197,148 @@ public class ProfileManager {
 
         saveProfile(newProfile)
         return newProfile
+    }
+
+    // MARK: - Import/Export
+
+    /// Export result with metadata
+    public struct ProfileExportData: Codable {
+        let version: String
+        let exportDate: Date
+        let profiles: [TranscriptionProfile]
+
+        public init(profiles: [TranscriptionProfile]) {
+            self.version = "1.0"
+            self.exportDate = Date()
+            self.profiles = profiles
+        }
+    }
+
+    /// Import conflict resolution strategy
+    public enum ImportConflictResolution {
+        case replace        // Replace existing profile with same name
+        case keepBoth       // Add imported profile with " (Imported)" suffix
+        case skip           // Skip importing this profile
+    }
+
+    /// Import conflict information
+    public struct ImportConflict {
+        public let importedProfile: TranscriptionProfile
+        public let existingProfile: TranscriptionProfile
+
+        public init(importedProfile: TranscriptionProfile, existingProfile: TranscriptionProfile) {
+            self.importedProfile = importedProfile
+            self.existingProfile = existingProfile
+        }
+    }
+
+    /// Exports all profiles to JSON data (including default profile)
+    public func exportProfiles() throws -> Data {
+        let profiles = loadProfiles()
+
+        let exportData = ProfileExportData(profiles: profiles)
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+
+        return try encoder.encode(exportData)
+    }
+
+    /// Exports specific profiles to JSON data
+    public func exportProfiles(_ profiles: [TranscriptionProfile]) throws -> Data {
+        let exportData = ProfileExportData(profiles: profiles)
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+
+        return try encoder.encode(exportData)
+    }
+
+    /// Detects conflicts before importing
+    public func detectImportConflicts(from data: Data) throws -> [ImportConflict] {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+
+        let exportData = try decoder.decode(ProfileExportData.self, from: data)
+        let existingProfiles = loadProfiles()
+
+        var conflicts: [ImportConflict] = []
+
+        for importedProfile in exportData.profiles {
+            // Check for name conflicts (case-insensitive)
+            if let existingProfile = existingProfiles.first(where: {
+                $0.name.lowercased() == importedProfile.name.lowercased()
+            }) {
+                conflicts.append(ImportConflict(
+                    importedProfile: importedProfile,
+                    existingProfile: existingProfile
+                ))
+            }
+        }
+
+        return conflicts
+    }
+
+    /// Imports profiles from JSON data with conflict resolution
+    /// - Parameters:
+    ///   - data: The JSON data containing exported profiles
+    ///   - conflictResolutions: Dictionary mapping profile name to resolution strategy
+    /// - Returns: Number of profiles successfully imported
+    @discardableResult
+    public func importProfiles(
+        from data: Data,
+        conflictResolutions: [String: ImportConflictResolution] = [:]
+    ) throws -> Int {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+
+        let exportData = try decoder.decode(ProfileExportData.self, from: data)
+        var existingProfiles = loadProfiles()
+        var importedCount = 0
+
+        for var importedProfile in exportData.profiles {
+            // Check for name conflicts
+            if let existingProfile = existingProfiles.first(where: {
+                $0.name.lowercased() == importedProfile.name.lowercased()
+            }) {
+                // Handle conflict based on resolution strategy
+                let resolution = conflictResolutions[importedProfile.name] ?? .keepBoth
+
+                switch resolution {
+                case .replace:
+                    // Replace existing profile (keep original ID)
+                    importedProfile.id = existingProfile.id
+                    if let index = existingProfiles.firstIndex(where: { $0.id == existingProfile.id }) {
+                        existingProfiles[index] = importedProfile
+                        importedCount += 1
+                    }
+
+                case .keepBoth:
+                    // Add with new ID and modified name
+                    importedProfile.id = UUID()
+                    importedProfile.name = "\(importedProfile.name) (Imported)"
+                    existingProfiles.append(importedProfile)
+                    importedCount += 1
+
+                case .skip:
+                    // Do nothing, skip this profile
+                    continue
+                }
+            } else {
+                // No conflict, add directly with new ID to avoid collisions
+                importedProfile.id = UUID()
+                existingProfiles.append(importedProfile)
+                importedCount += 1
+            }
+        }
+
+        // Save all profiles if any were imported
+        if importedCount > 0 {
+            saveProfiles(existingProfiles)
+        }
+
+        return importedCount
     }
 }
